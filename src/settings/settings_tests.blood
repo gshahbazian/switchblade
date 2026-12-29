@@ -94,6 +94,7 @@ test "settings list General, Search, Appearance, Hotkeys, Clipboard, Extensions,
     assert st_rows("history size")[0] == SettingRow.ClipMaxItems
     assert st_rows("storage limit")[0] == SettingRow.ClipMaxBytes
     assert st_rows("return key")[0] == SettingRow.ClipEnterAction
+    assert st_rows("plain text")[0] == SettingRow.ClipEnterAction
     assert st_rows("ignored")[0] == SettingRow.ClipIgnoredApps && st_rows("ignored")[1] == SettingRow.ClipIgnoredPatterns
     assert st_rows("ignored patterns")[0] == SettingRow.ClipIgnoredPatterns
     assert st_rows("wildcard") == [SettingRow.FileIgnorePatterns, SettingRow.ClipIgnoredPatterns]

@@ -407,7 +407,7 @@ priv fn app_handle_mouse_down(mut st: LauncherState, mut vs: LauncherViewState, 
                     app_exec_clip_action(mut st, host, RowActionKind.QuickLook, now_ns)
                 } else if hit_test_clip_row(px, py, st.scroll_y, st.input.clip_indices.len()) is .Some(row_i) {
                     st.selected = row_i
-                    app_exec_clip_action(mut st, host, RowActionKind.PasteClip, now_ns)
+                    app_paste_selected_clip(mut st, host, now_ns)
                 }
             }
             ViewMode.Processes => {

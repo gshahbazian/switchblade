@@ -29,7 +29,7 @@ priv fn app_handle_mode_nav(mut st: LauncherState, mut vs: LauncherViewState, ho
                 let target = (key - '1').to_u64()
                 if target < st.input.clip_indices.len() {
                     st.selected = target
-                    app_exec_clip_action(mut st, host, RowActionKind.PasteClip, now_ns)
+                    app_paste_selected_clip(mut st, host, now_ns)
                 }
             } else if mods.cmd && key == 'p' {
                 app_toggle_clip_pin(mut st, mut vs, host, now_ns)
@@ -40,7 +40,7 @@ priv fn app_handle_mode_nav(mut st: LauncherState, mut vs: LauncherViewState, ho
             } else if mods.cmd && key == 'o' {
                 app_exec_clip_action(mut st, host, RowActionKind.OpenUrl, now_ns)
             } else if mods.alt && mods.shift && key == KEY_RETURN {
-                app_exec_clip_action(mut st, host, RowActionKind.PastePlainClip, now_ns)
+                app_exec_clip_action(mut st, host, st.overrides.clip_enter_action.other_paste_kind(), now_ns)
             } else if mods.only_cmd() && key == 's' {
                 app_exec_clip_action(mut st, host, RowActionKind.SaveClipSnippet, now_ns)
             } else if mods.only_cmd() && key == 'j' {
@@ -50,11 +50,8 @@ priv fn app_handle_mode_nav(mut st: LauncherState, mut vs: LauncherViewState, ho
             } else if mods.shift && key == KEY_RETURN && st.clipboard.paste_stack.len() > 0 {
                 app_exec_clip_action(mut st, host, RowActionKind.StackPasteNext, now_ns)
             } else if key == KEY_RETURN {
-                let act = match st.overrides.clip_enter_action {
-                    ClipEnterAction.Paste => RowActionKind.PasteClip
-                    ClipEnterAction.Copy => RowActionKind.CopyResult
-                }
-                app_exec_clip_action(mut st, host, act, now_ns)
+                let ci = clip_selected_item_idx(st) ?? return ()
+                app_exec_clip_action(mut st, host, st.overrides.clip_enter_action.return_kind(st.clipboard.items[ci].kind), now_ns)
             } else {
                 app_step_list(mut st, mut vs, clip_list_viewport(st.input.clip_indices.len()), key, mods, now_ns)
             }

@@ -83,7 +83,7 @@ settings to follow you, but read the diff before you commit, and know which rows
 | `FS` | Files and folders in Root search (`0` when off; Search Files still shows them) | Yes |
 | `S` | Screen-share privacy | Yes |
 | `U` | Auto-updates | Machine-specific (a shared Mac may want this on) |
-| `V`, `CS`, `IS`, `LP`, `R`, `M`, `MB`, `E` | Clipboard enabled, clipboard in Root search, ignore secrets (`0` when off), link previews, retention, max items, max storage size (preset index), Return action | Yes |
+| `V`, `CS`, `IS`, `LP`, `R`, `M`, `MB`, `E` | Clipboard enabled, clipboard in Root search, ignore secrets (`0` when off), link previews, retention, max items, max storage size (preset index), Return action (0 paste, 1 copy, 2 paste as plain text) | Yes |
 | `F`, `L`, `T`, `G` | Panel startup and Labs toggles (compact panel, expand spring, hide row types, inline ghost; legacy `GM` is ignored on read and no longer written) | Yes |
 | `W` | Onboarding completed | Machine-specific (a fresh Mac should see the tour) |
 | `CO` | Contacts view opened once (no contact data is stored) | Machine-specific |

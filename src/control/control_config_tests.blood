@@ -330,6 +330,11 @@ test "live ctl config applies side effects immediately in demo mode without touc
         assert ctl_response_is_ok(ctl_dispatch_live(mut st, mut vs, host, cfg_test_set_req("clipboard.max_bytes", "\"5gb\""), 40))
         assert st.clipboard.max_bytes == ClipMaxBytes.Gb5
 
+        assert ctl_response_is_ok(ctl_dispatch_live(mut st, mut vs, host, cfg_test_set_req("clipboard.enter_action", "\"paste-plain\""), 45))
+        assert st.overrides.clip_enter_action == ClipEnterAction.PastePlain && st.clipboard.enter_action == ClipEnterAction.PastePlain
+        assert ctl_dispatch_live(mut st, mut vs, host, cfg_test_get_req("clipboard.enter_action"), 46).contains("\"paste-plain\"")
+        assert !ctl_response_is_ok(ctl_dispatch_live(mut st, mut vs, host, cfg_test_set_req("clipboard.enter_action", "\"plain\""), 47))
+
         assert ctl_response_is_ok(ctl_dispatch_live(mut st, mut vs, host, cfg_test_set_req("clipboard.link_previews", "false"), 50))
         assert st.live.link_in_flight_url == ""
 

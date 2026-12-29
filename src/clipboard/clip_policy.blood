@@ -30,11 +30,13 @@ pub enum ClipMaxBytes {
     Unlimited,
 }
 
-/// What Return does on a clip: paste it into the app underneath, or copy it back.
+/// What Return does on a clip: paste it into the app underneath, with its formatting or as plain text,
+/// or copy it back.
 @derive(Eq, Copy)
 pub enum ClipEnterAction {
     Paste,
     Copy,
+    PastePlain,
 }
 
 @budget(max_heap_allocs: 0)
@@ -181,25 +183,49 @@ pub fn ClipEnterAction.ix(a: ClipEnterAction) -> u64 {
     match a {
         ClipEnterAction.Paste => 0,
         ClipEnterAction.Copy => 1,
+        ClipEnterAction.PastePlain => 2,
     }
 }
 
 @budget(max_heap_allocs: 0)
 pub fn ClipEnterAction.from_ix(i: u64) -> ClipEnterAction {
-    if i == 1 { ClipEnterAction.Copy } else { ClipEnterAction.Paste }
+    match i {
+        1 => ClipEnterAction.Copy
+        2 => ClipEnterAction.PastePlain
+        _ => ClipEnterAction.Paste
+    }
 }
 
+/// Paste to App, then Paste as Plain Text, then Copy.
 @budget(max_heap_allocs: 0)
 pub fn ClipEnterAction.step(a: ClipEnterAction, fwd: bool) -> ClipEnterAction {
-    let _ = fwd
-    ClipEnterAction.from_ix((a.ix() + 1) % 2)
+    ClipEnterAction.from_ix((a.ix() + if fwd { 2 } else { 1 }) % 3)
 }
 
 pub fn ClipEnterAction.label(a: ClipEnterAction) -> str {
     match a {
         ClipEnterAction.Paste => "Paste to App",
         ClipEnterAction.Copy => "Copy",
+        ClipEnterAction.PastePlain => "Paste as Plain Text",
     }
+}
+
+/// How ⌘1–9 and a click paste a clip. An image has no plain text, so it always pastes as itself.
+@budget(max_heap_allocs: 0)
+pub fn ClipEnterAction.paste_kind(a: ClipEnterAction, kind: ClipKind) -> RowActionKind {
+    if a is ClipEnterAction.PastePlain && !(kind is ClipKind.Image) { RowActionKind.PastePlainClip } else { RowActionKind.PasteClip }
+}
+
+/// What Return does on a clip.
+@budget(max_heap_allocs: 0)
+pub fn ClipEnterAction.return_kind(a: ClipEnterAction, kind: ClipKind) -> RowActionKind {
+    if a is ClipEnterAction.Copy { RowActionKind.CopyResult } else { a.paste_kind(kind) }
+}
+
+/// How ⌥⇧Return pastes a clip: the style Return doesn't use.
+@budget(max_heap_allocs: 0)
+pub fn ClipEnterAction.other_paste_kind(a: ClipEnterAction) -> RowActionKind {
+    if a is ClipEnterAction.PastePlain { RowActionKind.PasteClip } else { RowActionKind.PastePlainClip }
 }
 
 /// Default password managers pre-seeded when `overrides.tsv` has not customized `I\t` rows.
