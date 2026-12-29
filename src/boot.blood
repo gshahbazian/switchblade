@@ -161,6 +161,8 @@ pub fn app_boot(host: HostHandle, args: Vec<str>, options: CliOptions, reuse_hos
     let (active_summon_hotkey, hk_note) = if early_quit { (SummonHotkey.OptSpace, "Skipped (exiting)") } else if options.headless { (SummonHotkey.OptSpace, "Headless (none)") } else if options.demo { (SummonHotkey.OptSpace, "Demo (none)") } else { register_preferred_hotkey(host, platform, options, overrides.summon_hotkey, spotlight_owns_cmd_space) }
     let hk_log = if platform.is_linux() && hk_note == "Hotkey unavailable" { "Hotkey unavailable (bind switchblade --toggle in your compositor)" } else { hk_note.clone() }
     app_log(mut boot_logs, "switchblade: hotkey = $hk_log")
+    let emojis = emoji_catalog_with_combos(emoji_combos)
+    emoji_catalog_set_tone(mut emojis, overrides.emoji_tone)
     let proof_widgets = offscreen && options.proof_widgets.len() > 0
     let widgets_cfg = if proof_widgets {
         WidgetConfig.from_slug_list(options.proof_widgets)
@@ -257,7 +259,7 @@ pub fn app_boot(host: HostHandle, args: Vec<str>, options: CliOptions, reuse_hos
             usage: if usage_raw.len() == 0 { UsageStore.new() } else { UsageStore.decode_tsv(usage_raw) },
             cmds: builtin_commands_for(platform),
             panes: settings_panes_for(platform),
-            emojis: emoji_catalog_with_combos(emoji_combos),
+            emojis,
             emoji_combos,
             emoji_favorites,
             quicklinks: if offscreen { demo_quicklinks() } else { merge_quicklinks_tsv(load_quicklinks_tsv_raw(home)) },

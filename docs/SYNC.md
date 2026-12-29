@@ -73,6 +73,7 @@ settings to follow you, but read the diff before you commit, and know which rows
 | `CT` | `⌘Tab` window switcher | Yes |
 | `HK` | Hyperkey: on, which key, Shift, what a quick tap sends | Yes between Macs (macOS only) |
 | `HV` | Toggle app visibility when pressing its global hotkey again | Yes between Macs (macOS only) |
+| `ET` | Emoji skin tone (1 light to 5 dark) | Yes |
 | `WG` | Window gaps | Yes |
 | `AM` | Default AI Command Model (`provider/model[#variant]`) | Yes, if every machine's OpenCode has that provider |
 | `XE` | Switched-off extension packs and commands | Yes |

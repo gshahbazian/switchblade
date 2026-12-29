@@ -196,6 +196,8 @@ test "offline ctl config round-trips, validates strictly, locks, preserves user 
                 HyperkeyQuick.Summon
             }
             assert ctl_response_is_ok(ctl_dispatch_offline(home, cfg_test_set_req("window_gaps", "12")))
+            assert ctl_response_is_ok(ctl_dispatch_offline(home, cfg_test_set_req("emoji_skin_tone", "\"medium\"")))
+            assert !ctl_response_is_ok(ctl_dispatch_offline(home, cfg_test_set_req("emoji_skin_tone", "\"purple\"")))
             assert ctl_response_is_ok(ctl_dispatch_offline(home, cfg_test_set_req("clipboard.max_bytes", "\"2gb\"")))
             assert ctl_response_is_ok(ctl_dispatch_offline(home, cfg_test_set_req("clipboard.max_items", "5000")))
             assert ctl_response_is_ok(ctl_dispatch_offline(home, cfg_test_set_req("clipboard.retention", "\"30d\"")))
@@ -215,7 +217,7 @@ test "offline ctl config round-trips, validates strictly, locks, preserves user 
             assert !loaded.ignore_secrets
             assert !loaded.files_in_search
             assert loaded.hyperkey.enabled && loaded.hyperkey.quick == want_quick
-            assert loaded.window_gaps_pt == 12
+            assert loaded.window_gaps_pt == 12 && loaded.emoji_tone == EmojiTone.Medium
             assert loaded.clip_max_bytes == ClipMaxBytes.Gb2
             assert loaded.clip_max_items == ClipMaxItems.FiveThousand
             assert loaded.clip_retention == ClipRetention.Month
@@ -328,6 +330,9 @@ test "live ctl config applies side effects immediately in demo mode without touc
 
         assert ctl_response_is_ok(ctl_dispatch_live(mut st, mut vs, host, cfg_test_set_req("hyperkey.quick_press", "\"summon\""), 100))
         assert st.overrides.hyperkey.quick == HyperkeyQuick.Summon
+
+        assert ctl_response_is_ok(ctl_dispatch_live(mut st, mut vs, host, cfg_test_set_req("emoji_skin_tone", "\"dark\""), 105))
+        assert st.overrides.emoji_tone == EmojiTone.Dark
 
         assert ctl_response_is_ok(ctl_dispatch_live(mut st, mut vs, host, cfg_test_set_req("ui_scale", "\"large\""), 110))
         assert st.overrides.ui_scale == "large"

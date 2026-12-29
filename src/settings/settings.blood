@@ -4,9 +4,9 @@
 namespace switchblade
 
 @derive(Eq, Copy)
-pub enum SettingRow { LoginItem, MenuBarIcon, DockIcon, MeetingNotifications, SnippetsAutoExpand, DefaultCurrency, WindowGaps, ScreenShare, ImportLauncher, FilesInSearch, ClipInSearch, LabsHideRowTypes, LabsInlineGhost, Applications, Aliases, FallbackCommands, Appearance, Glass, Accent, UiScale, LabsFocusedSearch, Widgets, AppIcon, SummonHotkey, CmdTabSwitcher, Hyperkey, HotkeyToggleVisibility, ClipboardHistory, ClipEnterAction, LinkPreviews, ClipRetention, ClipMaxItems, ClipMaxBytes, ClipIgnoredApps, ClipIgnoredPatterns, ClipIgnoreSecrets, ExtensionsFolder, AiCommandsModel, OpenCodeUrl, OpenCodePassword, OpenCodeCliHint, Accessibility, Camera, Calendar, Contacts, AutoUpdates, CheckUpdates, SendFeedback, LabsExpandMotion, GlassKnobs, LabsGifMode }
+pub enum SettingRow { LoginItem, MenuBarIcon, DockIcon, MeetingNotifications, SnippetsAutoExpand, DefaultCurrency, EmojiSkinTone, WindowGaps, ScreenShare, ImportLauncher, FilesInSearch, ClipInSearch, LabsHideRowTypes, LabsInlineGhost, Applications, Aliases, FallbackCommands, Appearance, Glass, Accent, UiScale, LabsFocusedSearch, Widgets, AppIcon, SummonHotkey, CmdTabSwitcher, Hyperkey, HotkeyToggleVisibility, ClipboardHistory, ClipEnterAction, LinkPreviews, ClipRetention, ClipMaxItems, ClipMaxBytes, ClipIgnoredApps, ClipIgnoredPatterns, ClipIgnoreSecrets, ExtensionsFolder, AiCommandsModel, OpenCodeUrl, OpenCodePassword, OpenCodeCliHint, Accessibility, Camera, Calendar, Contacts, AutoUpdates, CheckUpdates, SendFeedback, LabsExpandMotion, GlassKnobs, LabsGifMode }
 
-priv const SETTING_ROW_COUNT: u64 = 51
+priv const SETTING_ROW_COUNT: u64 = 52
 
 pub struct SettingMeta {
     pub row: SettingRow
@@ -39,6 +39,7 @@ pub fn SettingRow.meta(r: SettingRow) -> SettingMeta {
         .CmdTabSwitcher => SettingMeta { row: SettingRow.CmdTabSwitcher, support: PlatformSupport.MacAndWindows, slug: "cmd_tab_switcher", title: "Replace ⌘Tab Switcher", symbol: "macwindow.on.rectangle", section: SettingsSection.Hotkeys, keywords: "cmd tab command window switcher contexts alt tab replace hotkeys", linux_keywords: "", cycles: false }
         .Hyperkey => SettingMeta { row: SettingRow.Hyperkey, support: PlatformSupport.MacAndWindows, slug: "hyperkey", title: "Hyperkey", symbol: "capslock", section: SettingsSection.Hotkeys, keywords: "hyper key caps lock capslock control option command modifier remap chord escape hotkeys", linux_keywords: "", cycles: false }
         .HotkeyToggleVisibility => SettingMeta { row: SettingRow.HotkeyToggleVisibility, support: PlatformSupport.MacOnly, slug: "hotkey_toggle_visibility", title: "Toggle App Visibility", symbol: "eye.slash", section: SettingsSection.Hotkeys, keywords: "toggle visibility hide app hotkey shortcut frontmost again press show peek raycast hotkeys", linux_keywords: "", cycles: false }
+        .EmojiSkinTone => SettingMeta { row: SettingRow.EmojiSkinTone, support: PlatformSupport.All, slug: "emoji_skin_tone", title: "Emoji Skin Tone", symbol: "hand.raised", section: SettingsSection.General, keywords: "emoji skin tone color hand people default general", linux_keywords: "", cycles: true }
         .WindowGaps => SettingMeta { row: SettingRow.WindowGaps, support: PlatformSupport.All, slug: "window_gaps", title: "Window Gaps", symbol: "rectangle.split.2x1", section: SettingsSection.General, keywords: "window gaps tile tiling snap margin padding spacing border general", linux_keywords: "", cycles: true }
         .Applications => SettingMeta { row: SettingRow.Applications, support: PlatformSupport.All, slug: "applications", title: "Applications", symbol: "macwindow", section: SettingsSection.Search, keywords: "applications apps app hide hidden unhide show visible alias search root", linux_keywords: "", cycles: false }
         .Aliases => SettingMeta { row: SettingRow.Aliases, support: PlatformSupport.All, slug: "aliases", title: "Aliases", symbol: "tag", section: SettingsSection.Search, keywords: "aliases alias nickname abbreviation short name keyword search root", linux_keywords: "", cycles: false }
@@ -80,18 +81,18 @@ pub fn SettingRow.meta(r: SettingRow) -> SettingMeta {
 pub fn SettingRow.from_ix(i: u64) -> SettingRow {
     match i {
         0 => .LoginItem, 1 => .MenuBarIcon, 2 => .DockIcon, 3 => .MeetingNotifications
-        4 => .SnippetsAutoExpand, 5 => .DefaultCurrency, 6 => .WindowGaps, 7 => .ScreenShare
-        8 => .ImportLauncher, 9 => .FilesInSearch, 10 => .ClipInSearch, 11 => .LabsHideRowTypes
-        12 => .LabsInlineGhost, 13 => .Applications, 14 => .Aliases, 15 => .FallbackCommands
-        16 => .Appearance, 17 => .Glass, 18 => .Accent, 19 => .UiScale
-        20 => .LabsFocusedSearch, 21 => .Widgets, 22 => .AppIcon, 23 => .SummonHotkey
-        24 => .CmdTabSwitcher, 25 => .Hyperkey, 26 => .HotkeyToggleVisibility, 27 => .ClipboardHistory
-        28 => .ClipEnterAction, 29 => .LinkPreviews, 30 => .ClipRetention, 31 => .ClipMaxItems
-        32 => .ClipMaxBytes, 33 => .ClipIgnoredApps, 34 => .ClipIgnoredPatterns, 35 => .ClipIgnoreSecrets
-        36 => .ExtensionsFolder, 37 => .AiCommandsModel, 38 => .OpenCodeUrl, 39 => .OpenCodePassword
-        40 => .OpenCodeCliHint, 41 => .Accessibility, 42 => .Camera, 43 => .Calendar
-        44 => .Contacts, 45 => .AutoUpdates, 46 => .CheckUpdates, 47 => .SendFeedback
-        48 => .LabsExpandMotion, 49 => .GlassKnobs, _ => .LabsGifMode
+        4 => .SnippetsAutoExpand, 5 => .DefaultCurrency, 6 => .EmojiSkinTone, 7 => .WindowGaps
+        8 => .ScreenShare, 9 => .ImportLauncher, 10 => .FilesInSearch, 11 => .ClipInSearch
+        12 => .LabsHideRowTypes, 13 => .LabsInlineGhost, 14 => .Applications, 15 => .Aliases
+        16 => .FallbackCommands, 17 => .Appearance, 18 => .Glass, 19 => .Accent
+        20 => .UiScale, 21 => .LabsFocusedSearch, 22 => .Widgets, 23 => .AppIcon
+        24 => .SummonHotkey, 25 => .CmdTabSwitcher, 26 => .Hyperkey, 27 => .HotkeyToggleVisibility
+        28 => .ClipboardHistory, 29 => .ClipEnterAction, 30 => .LinkPreviews, 31 => .ClipRetention
+        32 => .ClipMaxItems, 33 => .ClipMaxBytes, 34 => .ClipIgnoredApps, 35 => .ClipIgnoredPatterns
+        36 => .ClipIgnoreSecrets, 37 => .ExtensionsFolder, 38 => .AiCommandsModel, 39 => .OpenCodeUrl
+        40 => .OpenCodePassword, 41 => .OpenCodeCliHint, 42 => .Accessibility, 43 => .Camera
+        44 => .Calendar, 45 => .Contacts, 46 => .AutoUpdates, 47 => .CheckUpdates
+        48 => .SendFeedback, 49 => .LabsExpandMotion, 50 => .GlassKnobs, _ => .LabsGifMode
     }
 }
 
@@ -314,6 +315,7 @@ pub struct SettingsSnapshot {
     pub hyperkey: str = "Off"
     pub hotkey_toggle_visibility: bool = false
     pub window_gaps: str = "0 pt"
+    pub emoji_tone: EmojiTone = EmojiTone.Default
     pub hidden_apps_n: u64 = 0
     pub aliases_n: u64 = 0
     pub fallbacks_label: str = "Google, GitHub"
@@ -403,6 +405,7 @@ priv fn settings_snapshot(st: LauncherState) -> SettingsSnapshot {
         cmd_tab_switcher: st.overrides.cmd_tab_switcher,
         hyperkey: hyperkey_settings_summary(st),
         hotkey_toggle_visibility: st.overrides.hotkey_toggle_visibility,
+        emoji_tone: st.overrides.emoji_tone,
         window_gaps: if st.platform.is_windows() { "${st.overrides.window_gaps_pt} px" } else { win_gaps_label(st.overrides.window_gaps_pt) },
         hidden_apps_n: settings_hidden_apps(st),
         aliases_n: st.overrides.aliases.len(),
@@ -675,6 +678,8 @@ priv fn app_settings_step(mut st: LauncherState, host: HostHandle, forward: bool
         app_settings_step_clip(mut st, host, row, forward)
     } else if row == SettingRow.LabsExpandMotion {
         app_step_labs_expand_motion(mut st, host)
+    } else if row == SettingRow.EmojiSkinTone {
+        app_step_emoji_tone(mut st, host, forward, now_ns)
     } else if row == SettingRow.WindowGaps {
         app_step_window_gaps(mut st, host, forward, now_ns)
     }
@@ -685,7 +690,7 @@ priv fn app_settings_step(mut st: LauncherState, host: HostHandle, forward: bool
 priv fn app_settings_activate(mut st: LauncherState, mut vs: LauncherViewState, host: HostHandle, now_ns: u64) needs { AppServices, std.sys.Fs, std.sys.Clock } {
     if app_settings_hotkey_activate(mut st, host) || app_settings_ext_activate(mut st, host, now_ns) { return () }
     match settings_selected_row(st) ?? return () {
-        SettingRow.Appearance | SettingRow.Accent | SettingRow.UiScale | SettingRow.LabsFocusedSearch | SettingRow.Glass | SettingRow.LabsExpandMotion | SettingRow.WindowGaps => app_settings_step(mut st, host, true, now_ns)
+        SettingRow.Appearance | SettingRow.Accent | SettingRow.UiScale | SettingRow.LabsFocusedSearch | SettingRow.Glass | SettingRow.LabsExpandMotion | SettingRow.EmojiSkinTone | SettingRow.WindowGaps => app_settings_step(mut st, host, true, now_ns)
         SettingRow.AppIcon => app_enter_mode_from_settings(mut st, mut vs, host, ViewMode.AppIcon, SettingRow.AppIcon)
         SettingRow.Widgets => app_enter_mode_from_settings(mut st, mut vs, host, ViewMode.Widgets, SettingRow.Widgets)
         SettingRow.GlassKnobs => if st.platform.is_windows() { app_settings_step_backdrop(mut st, host, true, now_ns) } else { st.panel.knobs_open = host_toggle_knobs(host, 2); st.dirty = true }

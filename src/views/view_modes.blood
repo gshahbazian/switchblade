@@ -222,7 +222,7 @@ priv fn render_emoji_view(
                 } else if emoji_category_is_monochrome(em.category) {
                     view_ink_text(mut vs, glyph_rect, grid_clip, em.glyph, 24.0, 0, 1, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
                 } else {
-                    view_emit_icon(mut vs, glyph_rect, grid_clip, em.glyph, ICON_EMOJI, 0, 36.0, IconTint.Native)
+                    view_emit_icon(mut vs, glyph_rect, grid_clip, em.shown, ICON_EMOJI, 0, 36.0, IconTint.Native)
                 }
             }
         }
@@ -249,7 +249,7 @@ priv fn render_emoji_view(
         } else if emoji_category_is_monochrome(cur.category) {
             view_ink_text(mut vs, ui.Rect { x: SPINE_X, y: FOOTER_CAP_Y - 1.0, w: 18.0, h: 20.0 }, full_clip, cur.glyph, TYPE_ROW, 0, 1 | RUN_OV, Ink.Title, State.Selected)
         } else {
-            view_emit_icon(mut vs, ui.Rect { x: SPINE_X, y: FOOTER_CAP_Y + 1.0, w: 18.0, h: 18.0 }, full_clip, cur.glyph, ICON_EMOJI | RUN_OV, 0, 15.0, IconTint.Native)
+            view_emit_icon(mut vs, ui.Rect { x: SPINE_X, y: FOOTER_CAP_Y + 1.0, w: 18.0, h: 18.0 }, full_clip, cur.shown, ICON_EMOJI | RUN_OV, 0, 15.0, IconTint.Native)
         }
         let name_x = SPINE_X + glyphs_w + 5.0
         let name_w = view_text_w(cur.name, TYPE_BODY, 1)

@@ -1,0 +1,113 @@
+/// Tests for the Emoji Skin Tone setting: which emoji take a tone and where it goes, how it persists,
+/// and that drawing, pasting, Root and combos use it while search, favorites and recents don't.
+namespace switchblade
+
+priv fn tone_launcher(tone: EmojiTone) -> LauncherState {
+    let st = ec_launcher()
+    st.overrides.emoji_tone = tone
+    emoji_catalog_set_tone(mut st.catalog.emojis, tone)
+    st
+}
+
+priv fn tone_shown(st: LauncherState) -> str {
+    st.catalog.emojis[st.catalog.emoji_hits[st.selected].emoji_idx].shown.clone()
+}
+
+test "a skin tone goes on hands and people and leaves everything else alone" {
+    let med = EmojiTone.Medium
+    assert emoji_with_tone("👍", med) == "👍🏽" && emoji_with_tone("👋", EmojiTone.Light) == "👋🏻" && emoji_with_tone("🙏", EmojiTone.Dark) == "🙏🏿"
+    assert emoji_with_tone("👨‍🚀", med) == "👨🏽‍🚀" && emoji_with_tone("🤷‍♀️", med) == "🤷🏽‍♀️"
+    // The tone replaces the color selector that followed the base.
+    assert emoji_with_tone("\u{261D}\u{FE0F}", med) == "\u{261D}\u{1F3FD}"
+    assert emoji_with_tone("\u{1F575}\u{FE0F}\u{200D}\u{2642}\u{FE0F}", med) == "\u{1F575}\u{1F3FD}\u{200D}\u{2642}\u{FE0F}"
+    // Couples and people holding hands take it on each person, a lone handshake on itself.
+    assert emoji_with_tone("👩‍❤️‍👨", med) == "👩🏽‍❤️‍👨🏽" && emoji_with_tone("🧑‍🤝‍🧑", med) == "🧑🏽‍🤝‍🧑🏽"
+    assert emoji_with_tone("🤝", med) == "🤝🏽"
+    // Two hands or people in one tone are a single emoji, not a toned sequence.
+    assert emoji_with_tone("\u{1FAF1}\u{200D}\u{1FAF2}", med) == "🤝🏽" && emoji_with_tone("👨‍🤝‍👨", med) == "👬🏽"
+    assert emoji_with_tone("👩‍🤝‍👩", med) == "👭🏽" && emoji_with_tone("👩‍🤝‍👨", med) == "👫🏽"
+    for plain in ["😀", "🚀", "❤️", "🇮🇹", "1️⃣", "👨‍👩‍👧", "👨‍👦", "👯", "🤼", "👍🏿"] { assert emoji_with_tone(plain, med) == plain }
+    for g in ["👍", "👨‍🚀", "☝️"] { assert emoji_with_tone(g, EmojiTone.Default) == g }
+}
+
+test "every toned emoji in the catalog is still one emoji and keeps its usage key" {
+    let catalog = builtin_emojis()
+    emoji_catalog_set_tone(mut catalog, EmojiTone.Medium)
+    let toned: u64 = 0
+    for e in catalog {
+        if e.shown == e.glyph { continue }
+        toned = toned + 1
+        assert emoji_clusters(e.shown).len() == 1
+        assert e.usage_key == emoji_usage_key(e.glyph)
+    }
+    assert toned > 250
+    emoji_catalog_set_tone(mut catalog, EmojiTone.Default)
+    assert !catalog.any(|e: EmojiEntry| -> bool { e.shown != e.glyph })
+}
+
+test "the skin tone steps through Default to Dark and persists as an ET row only when set" {
+    for i: u64 in 0..EMOJI_TONE_COUNT {
+        let t = EmojiTone.from_ix(i)
+        assert t.ix() == i && t.step(true).step(false) == t && EmojiTone.from_slug(t.slug()) == t
+        let o = OverrideStore.new()
+        o.emoji_tone = t
+        let enc = OverrideStore.encode_tsv(o)
+        assert enc.contains("ET\t") == (i != 0) && OverrideStore.decode_tsv(enc).emoji_tone == t
+    }
+    assert EmojiTone.Dark.step(true) == EmojiTone.Default && EmojiTone.MediumDark.label() == "Medium Dark"
+    assert OverrideStore.decode_tsv("ET\t9\n").emoji_tone == EmojiTone.Default
+}
+
+test "the Emoji Skin Tone row steps the tone and the picker shows and pastes it" {
+    provide { std.sys.Host } {
+        provide { AppTest } {
+            let host = HostHandle { raw: 0 }
+            let vs = LauncherViewState.new()
+            let st = tone_launcher(EmojiTone.Default)
+            app_return_to_settings(mut st, mut vs, host, SettingRow.EmojiSkinTone)
+            for _: u64 in 0..3 { app_handle_key(mut st, mut vs, host, KEY_RETURN, 0, 100) }
+            assert st.overrides.emoji_tone == EmojiTone.Medium && st.overlay.toast == "Emoji skin tone: Medium"
+            app_enter_mode(mut st, mut vs, host, ViewMode.Emoji)
+            ec_search(mut st, host, "thumbs up")
+            assert tone_shown(st) == "👍🏽"
+            app_handle_key(mut st, mut vs, host, KEY_RETURN, 0, 200)
+            assert st.overlay.toast.contains("👍🏽")
+        }
+    }
+}
+
+test "search, favorites and recents know a toned emoji by its plain form" {
+    provide { std.sys.Host } {
+        provide { AppTest } {
+            let host = HostHandle { raw: 0 }
+            let st = tone_launcher(EmojiTone.Medium)
+            for q in ["👍", "👍🏽", "thumbs up"] {
+                ec_search(mut st, host, q)
+                assert ec_hit_glyph(st, 0) == "👍" && tone_shown(st) == "👍🏽"
+            }
+            app_toggle_emoji_favorite(mut st, host, 100)
+            assert st.catalog.emoji_favorites.items == ["👍"]
+            let row = row_from_emoji(st.catalog.emojis[st.catalog.emoji_hits[st.selected].emoji_idx])
+            assert row.copy_text == "👍🏽" && row.emoji_glyph == "👍🏽" && row.uri_key == emoji_usage_key("👍")
+        }
+    }
+}
+
+test "a new combo takes the tone, a saved one keeps its own, and either is found by its emoji's names" {
+    provide { std.sys.Host } {
+        provide { AppTest } {
+            let host = HostHandle { raw: 0 }
+            let st = tone_launcher(EmojiTone.Medium)
+            ec_search(mut st, host, "thumbs up")
+            app_append_emoji_draft(mut st, host, 100)
+            assert EmojiDraftState.glyphs(st.overlay.combo_draft) == "👍🏽"
+            EmojiComboStore.put(mut st.catalog.emoji_combos, "👍🏽🎉", "Tone Party")
+            app_after_emoji_combos_changed(mut st, host, "")
+            for e in st.catalog.emojis {
+                if e.category == EmojiCategory.Combos { assert e.shown == e.glyph }
+                if e.name == "Tone Party" { assert e.keywords.contains("thumbs up") }
+                if e.glyph == "👍" { assert e.shown == "👍🏽" }
+            }
+        }
+    }
+}

@@ -96,6 +96,14 @@ priv fn view_emit_settings_value(mut vs: LauncherViewState, cy: f32, lbl: str, i
     view_ink_text(mut vs, ui.Rect { x: right - 300.0, y: cy - 10.0, w: 300.0, h: 20.0 }, clip, lbl, TYPE_LABEL, 0, 2, if is_sel { Ink.Title } else { Ink.Quiet }, if is_sel { State.Selected } else { State.Rest })
 }
 
+/// The Emoji Skin Tone value: a hand in that tone, then its name.
+priv fn view_emit_settings_emoji_tone(mut vs: LauncherViewState, cy: f32, tone: EmojiTone, is_sel: bool, clip: ui.Rect) needs { TextMeasure } {
+    let lbl = tone.label()
+    view_emit_settings_value(mut vs, cy, lbl, is_sel, clip)
+    let x = PANEL_W - SPINE_X - view_text_w(lbl, TYPE_LABEL, 0) - 24.0
+    view_emit_icon(mut vs, ui.Rect { x, y: cy - 9.0, w: 18.0, h: 18.0 }, clip, emoji_with_tone("👋", tone), ICON_EMOJI, 0, 15.0, IconTint.Native)
+}
+
 /// Where user extension packs live, as the Extensions Folder row shows it.
 priv const EXTENSIONS_FOLDER_LABEL: str = "~/.config/switchblade/extensions"
 
@@ -188,6 +196,7 @@ priv fn view_emit_settings_row(mut vs: LauncherViewState, s: SettingsSnapshot, r
         SettingRow.CmdTabSwitcher => view_emit_widget_switch(mut vs, cy, s.cmd_tab_switcher, clip)
         SettingRow.Hyperkey => view_emit_settings_drill(mut vs, cy, s.hyperkey, is_sel, clip)
         SettingRow.HotkeyToggleVisibility => view_emit_widget_switch(mut vs, cy, s.hotkey_toggle_visibility, clip)
+        SettingRow.EmojiSkinTone => view_emit_settings_emoji_tone(mut vs, cy, s.emoji_tone, is_sel, clip)
         SettingRow.WindowGaps => view_emit_settings_value(mut vs, cy, s.window_gaps, is_sel, clip)
         SettingRow.Applications => view_emit_settings_drill(mut vs, cy, apps_hidden_label(s.hidden_apps_n), is_sel, clip)
         SettingRow.Aliases => view_emit_settings_drill(mut vs, cy, aliases_count_label(s.aliases_n), is_sel, clip)
@@ -253,7 +262,7 @@ priv fn view_emit_settings_row(mut vs: LauncherViewState, s: SettingsSnapshot, r
 @budget(max_heap_allocs: 0)
 priv fn settings_enter_label(row: SettingRow) -> str {
     match row {
-        SettingRow.Appearance | SettingRow.Accent | SettingRow.UiScale | SettingRow.LabsFocusedSearch | SettingRow.Glass | SettingRow.ClipRetention | SettingRow.ClipMaxItems | SettingRow.ClipMaxBytes | SettingRow.ClipEnterAction | SettingRow.LabsExpandMotion | SettingRow.WindowGaps => "Next"
+        SettingRow.Appearance | SettingRow.Accent | SettingRow.UiScale | SettingRow.LabsFocusedSearch | SettingRow.Glass | SettingRow.ClipRetention | SettingRow.ClipMaxItems | SettingRow.ClipMaxBytes | SettingRow.ClipEnterAction | SettingRow.LabsExpandMotion | SettingRow.EmojiSkinTone | SettingRow.WindowGaps => "Next"
         SettingRow.ClipIgnoredApps | SettingRow.ClipIgnoredPatterns => "Edit"
         SettingRow.OpenCodeUrl => "Edit"
         SettingRow.OpenCodePassword | SettingRow.Hyperkey | SettingRow.Applications | SettingRow.Aliases | SettingRow.FallbackCommands => "Edit"
