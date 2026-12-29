@@ -68,6 +68,9 @@ test "Root search deep-links specific Switchblade settings with expected labels 
     assert r_gap.len() >= 1 && r_gap[0].setting_row == Option<SettingRow>.Some(SettingRow.WindowGaps)
     assert r_gap[0].title == "Window Gaps" && r_gap[0].subtitle == "Switchblade Settings › General"
 
+    let r_am = ss_test_rows("almost maximize size")
+    assert r_am.any(|r: DisplayRow| -> bool { r.setting_row == Option<SettingRow>.Some(SettingRow.AlmostMaxSize) })
+
     for q: str in ["settings accent", "switchblade accent", "switchblade settings accent"] {
         let r_acc = ss_test_rows(q)
         assert r_acc.len() >= 1 && r_acc[0].setting_row == Option<SettingRow>.Some(SettingRow.Accent)

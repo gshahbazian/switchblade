@@ -135,6 +135,8 @@ pub struct OverrideStore {
     pub hotkey_toggle_visibility: bool = false
     /// Window Gaps preset (0 / 4 / 8 / 12 / 16 / 24 pt) for window management tiling.
     pub window_gaps_pt: u64 = 0
+    /// Almost Maximize size (60 / 70 / 80 / 90%, `WM` row only when not 90).
+    pub almost_max_pct: u64 = WIN_ALMOST_MAX_DEFAULT_PCT
     /// Keep the panel out of screen shares and recordings (`NSWindowSharingNone`).
     pub screen_share_private: bool = false
     /// Download and install signed release updates automatically when idle.

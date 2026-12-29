@@ -3,7 +3,6 @@
 /// commands over a WINFRAME_V1 display snapshot from windows_mac.m. No host dependencies.
 namespace switchblade
 
-priv const WIN_ALMOST_MAX_FRAC: f32 = 0.90
 priv const WIN_REASONABLE_W_FRAC: f32 = 0.65
 priv const WIN_REASONABLE_H_FRAC: f32 = 0.72
 priv const WIN_REASONABLE_MAX_W: f32 = 1120.0
@@ -22,6 +21,11 @@ priv const WIN_GAP_MAX_PT: u64 = 64
 /// The Window Gaps presets, cycled by win_gaps_step.
 priv const WIN_GAP_PRESETS: [u64; 6] = [0, 4, 8, 12, 16, 24]
 priv const WIN_GAP_PRESET_COUNT: u64 = 6
+
+/// The Almost Maximize sizes, as a percent of the display's visible area.
+priv const WIN_ALMOST_MAX_PRESETS: [u64; 4] = [60, 70, 80, 90]
+priv const WIN_ALMOST_MAX_PRESET_COUNT: u64 = 4
+priv const WIN_ALMOST_MAX_DEFAULT_PCT: u64 = 90
 
 /// The 29 Rectangle-style window commands, all hotkey-bindable and Root-searchable.
 @derive(Eq, Copy)
@@ -114,6 +118,26 @@ priv fn win_gaps_label(pt: u64) -> str {
     b.push_u64(pt)
     b.push_str(" pt")
     bytes_into_str(b)
+}
+
+/// `pct` when it is one of the Almost Maximize sizes.
+@budget(max_heap_allocs: 0)
+priv fn win_almost_max_preset(pct: u64) -> Option<u64> {
+    for i: u64 in 0..WIN_ALMOST_MAX_PRESET_COUNT {
+        if WIN_ALMOST_MAX_PRESETS[i] == pct { return .Some(pct) }
+    }
+    .None
+}
+
+/// Step the Almost Maximize size forward or back, wrapping across 60 / 70 / 80 / 90%.
+@budget(max_heap_allocs: 0)
+priv fn win_almost_max_step(cur_pct: u64, forward: bool) -> u64 {
+    let n = WIN_ALMOST_MAX_PRESET_COUNT
+    let ix = n - 1
+    for i: u64 in 0..n {
+        if WIN_ALMOST_MAX_PRESETS[i] == cur_pct { ix = i }
+    }
+    WIN_ALMOST_MAX_PRESETS[if forward { (ix + 1) % n } else { (ix + n - 1) % n }]
 }
 
 /// One display in sorted order, its frame and Dock/menu-bar-excluded visible rect in AX points.
@@ -512,14 +536,14 @@ priv fn win_restore_pop_if_close(mut layout: WindowLayoutState, pid: u64, wid: u
 /// restore state. target.frame is the window's current AX frame; rapid bursts within
 /// WIN_ASYNC_SETTLE_NS compose against the last expected frame before AX settles. macOS and Linux
 /// snapshots are already in points, so those callers use this unit-preserving entry point.
-priv fn win_plan_command(mut layout: WindowLayoutState, cmd: WinCommand, geom: WinGeometry, gap: f32, now_ns: u64) -> WinPlan {
-    win_plan_command_units(mut layout, cmd, geom, gap, now_ns, false)
+priv fn win_plan_command(mut layout: WindowLayoutState, cmd: WinCommand, geom: WinGeometry, gap: f32, now_ns: u64, almost_max_pct: u64 = WIN_ALMOST_MAX_DEFAULT_PCT) -> WinPlan {
+    win_plan_command_units(mut layout, cmd, geom, gap, now_ns, false, almost_max_pct)
 }
 
 /// Plan against a snapshot whose frames are measured in physical pixels (Windows WINFRAME_V1). Every
 /// point-valued constant (gap, nudge/resize step, Reasonable Size cap) converts with the display's
 /// DPI scale, and Next/Previous Display insets each side by its own display's gap.
-priv fn win_plan_command_units(mut layout: WindowLayoutState, cmd: WinCommand, geom: WinGeometry, gap: f32, now_ns: u64, physical: bool) -> WinPlan {
+priv fn win_plan_command_units(mut layout: WindowLayoutState, cmd: WinCommand, geom: WinGeometry, gap: f32, now_ns: u64, physical: bool, almost_max_pct: u64 = WIN_ALMOST_MAX_DEFAULT_PCT) -> WinPlan {
     if geom.displays.len() == 0 || geom.target is .None { return WinPlan.NoTarget }
     let (target_pid, target_wid, target_frame, target_fullscreen): (u64, u64, ui.Rect, bool) = match geom.target {
         .Some(t) => (t.pid, t.wid, t.frame, t.fullscreen)
@@ -588,8 +612,9 @@ priv fn win_plan_command_units(mut layout: WindowLayoutState, cmd: WinCommand, g
             | WinCommand.BottomLeftQuarter | WinCommand.BottomRightQuarter => win_quarter_rect(vis, cmd, gap_eff)
         WinCommand.Maximize => vis.inset(gap_eff)
         WinCommand.AlmostMaximize => {
-            let w = vis.w * WIN_ALMOST_MAX_FRAC
-            let h = vis.h * WIN_ALMOST_MAX_FRAC
+            let frac = almost_max_pct.to_f32() / 100.0
+            let w = vis.w * frac
+            let h = vis.h * frac
             ui.Rect { x: (vis.x + (vis.w - w) * 0.5).round(), y: (vis.y + (vis.h - h) * 0.5).round(), w: w.round(), h: h.round() }
         }
         WinCommand.MaximizeWidth => ui.Rect { x: vis.x + gap_eff, y: cur_frame.y, w: ui.nonneg_f32(vis.w - 2.0 * gap_eff), h: cur_frame.h }

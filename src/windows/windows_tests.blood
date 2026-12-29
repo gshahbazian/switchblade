@@ -242,3 +242,30 @@ test "windows_mac.m exposes the frame-management ops and never prints or capture
         assert !m.contains("NSLog") && !m.contains("printf") && !m.contains("CGWindowListCreateImage")
     }
 }
+
+test "the Almost Maximize size steps through 60 to 90 percent and persists as a WM row only when not 90" {
+    assert win_almost_max_step(90, true) == 60 && win_almost_max_step(60, true) == 70
+    assert win_almost_max_step(90, false) == 80 && win_almost_max_step(60, false) == 90
+    let o = OverrideStore.new()
+    assert o.almost_max_pct == 90 && !OverrideStore.encode_tsv(o).contains("WM\t")
+    o.almost_max_pct = 80
+    let enc = OverrideStore.encode_tsv(o)
+    assert enc.contains("WM\t80\n") && OverrideStore.decode_tsv(enc).almost_max_pct == 80
+    for bad in ["WM\t85\n", "WM\t0\n", "WM\tbogus\n"] { assert OverrideStore.decode_tsv(bad).almost_max_pct == 90 }
+}
+
+test "the Almost Maximize Size row steps the size with Return and the arrow keys" {
+    provide { std.sys.Host } {
+        provide { AppTest } {
+            let host = HostHandle { raw: 0 }
+            let vs = LauncherViewState.new()
+            let st = test_launcher(ViewMode.Settings, true)
+            app_return_to_settings(mut st, mut vs, host, SettingRow.AlmostMaxSize)
+            app_handle_key(mut st, mut vs, host, KEY_LEFT, 0, 100)
+            assert st.overrides.almost_max_pct == 80 && settings_snapshot(st).almost_max_size == "80%"
+            assert st.overlay.toast == "Almost Maximize size: 80%"
+            app_handle_key(mut st, mut vs, host, KEY_RETURN, 0, 200)
+            assert st.overrides.almost_max_pct == 90
+        }
+    }
+}

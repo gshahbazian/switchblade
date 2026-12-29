@@ -143,6 +143,11 @@ test "maximize variants, center, reasonable size, resize and nudge clamp into th
     assert mx.x == 0.0 && mx.y == 25.0 && mx.w == 1440.0 && mx.h == 805.0
     let am = plan_set_rect(mut WindowLayoutState {}, WinCommand.AlmostMaximize, geom, 0.0, 1)
     assert am.w == 1296.0 && am.x == 72.0
+    let sizes: Vec<(u64, f32)> = [(60, 864.0), (70, 1008.0), (80, 1152.0), (90, 1296.0)]
+    for (pct, w) in sizes {
+        let plan = win_plan_command(mut WindowLayoutState {}, WinCommand.AlmostMaximize, geom, 0.0, 1, pct)
+        assert plan is WinPlan.SetFrame { rect, .. } && rect.w == w && rect.x == (1440.0 - w) * 0.5
+    }
     let mw = plan_set_rect(mut WindowLayoutState {}, WinCommand.MaximizeWidth, geom, 0.0, 1)
     assert mw.x == 0.0 && mw.y == 110.0 && mw.w == 1440.0 && mw.h == 640.0
     let mh = plan_set_rect(mut WindowLayoutState {}, WinCommand.MaximizeHeight, geom, 0.0, 1)
