@@ -408,7 +408,11 @@ priv fn render_clipboard_view(
         }
     }
     let sel_is_img = selected < cnt && (history.items[clip_indices[selected]].kind is ClipKind.Image)
-    let enter_lbl = if history.enter_action is ClipEnterAction.Copy { "Copy" } else { "Paste" }
+    let enter_lbl = match history.enter_action {
+        ClipEnterAction.Paste => "Paste"
+        ClipEnterAction.Copy => "Copy"
+        ClipEnterAction.PastePlain => if sel_is_img { "Paste" } else { "Paste Plain" }
+    }
     let paste_hint = FooterHint { label: enter_lbl, keys: ["↵"], primary: true }
     let copy_hint = FooterHint { label: "Copy", keys: ["⌘", "C"] }
     let hints: Vec<FooterHint> = if stack_n > 0 {

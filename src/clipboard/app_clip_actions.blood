@@ -41,6 +41,12 @@ priv fn app_paste_clip(mut st: LauncherState, host: HostHandle, ci: u64, style: 
     }
 }
 
+/// Paste the selected Clipboard row the way the Return Key setting pastes.
+priv fn app_paste_selected_clip(mut st: LauncherState, host: HostHandle, now_ns: u64) needs { AppServices, std.sys.Clock } {
+    let ci = clip_selected_item_idx(st) ?? return ()
+    app_exec_clip_action(mut st, host, st.overrides.clip_enter_action.paste_kind(st.clipboard.items[ci].kind), now_ns)
+}
+
 /// Copy text clip `ci` with its rich flavors when it has them.
 priv fn app_copy_clip_text(st: LauncherState, host: HostHandle, ci: u64) needs { Clipboard } {
     let e = st.clipboard.items[ci].clone()

@@ -41,15 +41,22 @@ priv fn build_clipboard_actions(entry: ClipEntry) -> Vec<RowAction> {
 }
 
 /// Full Clipboard Cmd+K actions: Paste as Plain Text and the text transforms, Save as Snippet and Ask
-/// AI About This Clip, then the FIFO Paste Stack.
-priv fn build_clipboard_actions_full(entry: ClipEntry, stack_len: u64) -> Vec<RowAction> {
+/// AI About This Clip, then the FIFO Paste Stack. When Return pastes plain text, the two pastes trade
+/// places so each one's shortcut is the key that runs it.
+priv fn build_clipboard_actions_full(entry: ClipEntry, stack_len: u64, enter: ClipEnterAction = ClipEnterAction.Paste) -> Vec<RowAction> {
     let base = build_clipboard_actions(entry)
     let split = base.len() - 3
     let out: Vec<RowAction> = []
     for i: u64 in 0..split { out.push(base[i].clone()) }
     let g_tr = out.len()
     if !(entry.kind is ClipKind.Image) {
-        out.push(RowAction { keywords: "plain text unformatted no formatting rich", ..act_make(RowActionKind.PastePlainClip, "Paste as Plain Text", "doc.plaintext", "⌥⇧↵") })
+        let plain_kw = "plain text unformatted no formatting rich"
+        if enter is ClipEnterAction.PastePlain {
+            out[0] = RowAction { keywords: plain_kw, ..act_make(RowActionKind.PastePlainClip, "Paste as Plain Text", "doc.plaintext", "↵") }
+            out.push(RowAction { keywords: "rich text formatted styles", ..act_make(RowActionKind.PasteClip, "Paste with Formatting", "doc.on.clipboard", "⌥⇧↵") })
+        } else {
+            out.push(RowAction { keywords: plain_kw, ..act_make(RowActionKind.PastePlainClip, "Paste as Plain Text", "doc.plaintext", "⌥⇧↵") })
+        }
         if entry.kind is ClipKind.Link && clip_strip_tracking_url(entry.text) is .Some {
             out.push(act_make(RowActionKind.ClipStripUrl, "Paste Clean URL (Strip Tracking)", "link.badge.plus", ""))
         }

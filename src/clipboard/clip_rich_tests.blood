@@ -111,6 +111,43 @@ test "⌥⇧↵ pastes the selected clip as plain text and ↵ pastes it with it
     }
 }
 
+test "with Return set to plain text, ↵, ⌘1 and a click paste plain, ⌥⇧↵ keeps formatting, and an image still pastes" {
+    provide { std.sys.Host } {
+        provide { AppTest } {
+            let host = HostHandle { raw: 0 }
+            let vs = LauncherViewState.new()
+            let st = cr_launcher()
+            st.overrides.clip_enter_action = ClipEnterAction.PastePlain
+            app_refresh_results(mut st, mut vs, host)
+            app_handle_key(mut st, mut vs, host, KEY_RETURN, 0, 100)
+            assert st.overlay.toast == "Pasted plain text"
+            app_handle_key(mut st, mut vs, host, KEY_RETURN, MOD_ALT | MOD_SHIFT, 200)
+            assert st.overlay.toast == "Pasted clip"
+            app_handle_key(mut st, mut vs, host, '1', MOD_CMD, 300)
+            assert st.overlay.toast == "Pasted plain text"
+            app_handle_key(mut st, mut vs, host, KEY_RETURN, MOD_ALT | MOD_SHIFT, 400)
+            assert st.overlay.toast == "Pasted clip"
+            app_paste_selected_clip(mut st, host, 500)
+            assert st.overlay.toast == "Pasted plain text"
+        }
+    }
+    assert ClipEnterAction.PastePlain.return_kind(ClipKind.Image) is RowActionKind.PasteClip
+    assert ClipEnterAction.PastePlain.paste_kind(ClipKind.Image) is RowActionKind.PasteClip
+    assert ClipEnterAction.Copy.return_kind(ClipKind.Text) is RowActionKind.CopyResult
+    assert ClipEnterAction.Copy.paste_kind(ClipKind.Text) is RowActionKind.PasteClip
+}
+
+test "Clipboard ⌘K swaps the two pastes when Return pastes plain text" {
+    let demo = ClipboardHistory.demo(CR_NOW)
+    let acts = build_clipboard_actions_full(demo.items[0], 0, ClipEnterAction.PastePlain)
+    assert acts[0].kind is RowActionKind.PastePlainClip && acts[0].title == "Paste as Plain Text" && acts[0].shortcut == "↵"
+    assert acts[2].kind is RowActionKind.PasteClip && acts[2].title == "Paste with Formatting" && acts[2].shortcut == "⌥⇧↵" && acts[2].divider_before
+    let img = cr_history()
+    assert ClipboardHistory.record_image(mut img, "/tmp/switchblade-demo/shot.png", 640, 480, 100)
+    let img_acts = build_clipboard_actions_full(img.items[0], 0, ClipEnterAction.PastePlain)
+    assert img_acts[0].kind is RowActionKind.PasteClip && img_acts[0].title == "Paste"
+}
+
 test "Ask AI About This Clip opens a fresh Ask AI thread with the clip attached as clipboard context" {
     provide { std.sys.Host } {
         provide { AppTest } {

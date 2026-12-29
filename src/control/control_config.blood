@@ -202,7 +202,7 @@ priv fn config_allowed(id: ConfigKey, platform: Platform) -> Vec<str> {
         } else {
             ["none", "escape", "caps", "summon"]
         }
-        ConfigKey.ClipEnterAction => ["paste", "copy"]
+        ConfigKey.ClipEnterAction => ["paste", "paste-plain", "copy"]
         ConfigKey.ClipRetention => ["7d", "30d", "3m", "1y", "forever"]
         ConfigKey.ClipMaxItems => ["500", "2000", "5000", "unlimited"]
         ConfigKey.ClipMaxBytes => ["512mb", "2gb", "5gb", "unlimited"]
@@ -258,7 +258,7 @@ priv fn cfg_max_bytes_slug(m: ClipMaxBytes) -> str {
 }
 
 priv fn cfg_enter_action_slug(a: ClipEnterAction) -> str {
-    match a { ClipEnterAction.Paste => "paste", ClipEnterAction.Copy => "copy" }
+    match a { ClipEnterAction.Paste => "paste", ClipEnterAction.Copy => "copy", ClipEnterAction.PastePlain => "paste-plain" }
 }
 
 priv fn cfg_hyperkey_quick_slug(q: HyperkeyQuick) -> str {

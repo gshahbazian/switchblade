@@ -79,7 +79,7 @@ settings to follow you, but read the diff before you commit, and know which rows
 | `FB` | Fallback commands, in order | Yes |
 | `S` | Screen-share privacy | Yes |
 | `U` | Auto-updates | Machine-specific (a shared Mac may want this on) |
-| `V`, `CS`, `LP`, `R`, `M`, `E` | Clipboard enabled, clipboard in Root search, link previews, retention, max items, Return action | Yes |
+| `V`, `CS`, `LP`, `R`, `M`, `E` | Clipboard enabled, clipboard in Root search, link previews, retention, max items, Return action (0 paste, 1 copy, 2 paste as plain text) | Yes |
 | `F`, `L`, `T`, `G`, `GM` | Labs toggles (including GIF mode) | Yes |
 | `W` | Onboarding completed | Machine-specific (a fresh Mac should see the tour) |
 | `CO` | Contacts view opened once (no contact data is stored) | Machine-specific |

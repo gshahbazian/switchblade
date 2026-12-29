@@ -55,14 +55,18 @@ test "max-bytes enums map, label, step and cap, and unlimited is zero" {
     assert ClipMaxBytes.Unlimited.step(false) == ClipMaxBytes.Gb5
 }
 
-test "enter-action enums toggle between paste and copy and label both" {
-    assert ClipEnterAction.Paste.ix() == 0 && ClipEnterAction.Copy.ix() == 1
+test "enter-action enums cycle through paste, paste plain and copy and label each" {
+    assert ClipEnterAction.Paste.ix() == 0 && ClipEnterAction.Copy.ix() == 1 && ClipEnterAction.PastePlain.ix() == 2
     assert ClipEnterAction.from_ix(0) == ClipEnterAction.Paste
     assert ClipEnterAction.from_ix(1) == ClipEnterAction.Copy
+    assert ClipEnterAction.from_ix(2) == ClipEnterAction.PastePlain
     assert ClipEnterAction.from_ix(7) == ClipEnterAction.Paste
-    assert ClipEnterAction.Paste.step(true) == ClipEnterAction.Copy
+    for a in [ClipEnterAction.Paste, ClipEnterAction.PastePlain, ClipEnterAction.Copy] { assert a.step(true).step(false) == a }
+    assert ClipEnterAction.Paste.step(true) == ClipEnterAction.PastePlain
+    assert ClipEnterAction.PastePlain.step(true) == ClipEnterAction.Copy
     assert ClipEnterAction.Copy.step(true) == ClipEnterAction.Paste
     assert ClipEnterAction.Paste.label() == "Paste to App" && ClipEnterAction.Copy.label() == "Copy"
+    assert ClipEnterAction.PastePlain.label() == "Paste as Plain Text"
 }
 
 test "clip overrides only write non-default R, M, MB and E rows and read them back" {
@@ -87,6 +91,9 @@ test "clip overrides only write non-default R, M, MB and E rows and read them ba
     let back = OverrideStore.decode_tsv(raw)
     assert back.clip_retention == ClipRetention.Forever && back.clip_max_items == ClipMaxItems.Unlimited
     assert back.clip_max_bytes == ClipMaxBytes.Unlimited && back.clip_enter_action == ClipEnterAction.Copy
+    o.clip_enter_action = ClipEnterAction.PastePlain
+    assert std.text.contains(OverrideStore.encode_tsv(o), "E\t2\n")
+    assert OverrideStore.decode_tsv(OverrideStore.encode_tsv(o)).clip_enter_action == ClipEnterAction.PastePlain
     let junk = OverrideStore.decode_tsv("R\t9\nM\t9\nMB\t9\nE\t9\n")
     assert junk.clip_retention == ClipRetention.Quarter && junk.clip_max_items == ClipMaxItems.TwoThousand
     assert junk.clip_max_bytes == ClipMaxBytes.Mb512 && junk.clip_enter_action == ClipEnterAction.Paste
