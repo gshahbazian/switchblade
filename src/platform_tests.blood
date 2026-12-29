@@ -101,7 +101,7 @@ test "anti-macOS-leak detector catches substrings and standalone Mac/Dock words 
 
 test "Linux builtin commands, programs, and fallback toasts have zero macOS leaks while keeping working Linux actions" {
     let cmds = builtin_commands_for(Platform.Linux)
-    assert cmds.len() == 80
+    assert cmds.len() == 87
     assert !has_cmd_action(cmds, SystemAction.OpenBluetooth)
     for c in cmds {
         assert c.support.supports(Platform.Linux)
@@ -148,7 +148,7 @@ test "Linux builtin commands, programs, and fallback toasts have zero macOS leak
         SystemAction.OpenSettings, SystemAction.EditAiModel, SystemAction.OpenOnboarding, SystemAction.OpenCalcHistory, SystemAction.CheckUpdates, SystemAction.SendFeedback, SystemAction.QuitSwitchblade, SystemAction.ResetWindowPosition,
         SystemAction.Restart, SystemAction.ShutDown, SystemAction.LogOut, SystemAction.Sleep,
         SystemAction.ToggleMicMute, SystemAction.OpenTrash, SystemAction.OpenSystemMonitor, SystemAction.OpenTranslator,
-        SystemAction.WindowLeftHalf, SystemAction.WindowRightHalf, SystemAction.WindowTopHalf, SystemAction.WindowBottomHalf, SystemAction.WindowFirstThird, SystemAction.WindowCenterThird, SystemAction.WindowLastThird, SystemAction.WindowFirstTwoThirds, SystemAction.WindowLastTwoThirds, SystemAction.WindowTopLeftQuarter, SystemAction.WindowTopRightQuarter, SystemAction.WindowBottomLeftQuarter, SystemAction.WindowBottomRightQuarter, SystemAction.WindowMaximize, SystemAction.WindowAlmostMaximize, SystemAction.WindowMaximizeWidth, SystemAction.WindowMaximizeHeight, SystemAction.WindowCenter, SystemAction.WindowReasonableSize, SystemAction.WindowRestore, SystemAction.WindowNextDisplay, SystemAction.WindowPreviousDisplay, SystemAction.WindowMakeLarger, SystemAction.WindowMakeSmaller, SystemAction.WindowMoveUp, SystemAction.WindowMoveDown, SystemAction.WindowMoveLeft, SystemAction.WindowMoveRight, SystemAction.WindowToggleFullscreen,
+        SystemAction.WindowLeftHalf, SystemAction.WindowRightHalf, SystemAction.WindowTopHalf, SystemAction.WindowBottomHalf, SystemAction.WindowFirstThird, SystemAction.WindowCenterThird, SystemAction.WindowLastThird, SystemAction.WindowFirstTwoThirds, SystemAction.WindowLastTwoThirds, SystemAction.WindowTopLeftQuarter, SystemAction.WindowTopRightQuarter, SystemAction.WindowBottomLeftQuarter, SystemAction.WindowBottomRightQuarter, SystemAction.WindowMaximize, SystemAction.WindowAlmostMaximize, SystemAction.WindowMaximizeWidth, SystemAction.WindowMaximizeHeight, SystemAction.WindowCenter, SystemAction.WindowReasonableSize, SystemAction.WindowRestore, SystemAction.WindowNextDisplay, SystemAction.WindowPreviousDisplay, SystemAction.WindowMakeLarger, SystemAction.WindowMakeSmaller, SystemAction.WindowMoveUp, SystemAction.WindowMoveDown, SystemAction.WindowMoveLeft, SystemAction.WindowMoveRight, SystemAction.WindowCenterHalf, SystemAction.WindowCenterThreeFourths, SystemAction.WindowTopCenterSixth, SystemAction.WindowLeftEdge, SystemAction.WindowRightEdge, SystemAction.WindowTopEdge, SystemAction.WindowBottomEdge, SystemAction.WindowToggleFullscreen,
     ] {
         assert has_cmd_action(cmds, kept)
     }
@@ -190,7 +190,7 @@ test "Linux builtin commands, programs, and fallback toasts have zero macOS leak
                 SystemAction.ShowDesktop, SystemAction.HideOtherApps, SystemAction.UnhideAllApps,
                 SystemAction.RestartFrontmostApp, SystemAction.DismissNotifications,
                 SystemAction.JoinNextMeeting, SystemAction.CreateEvent,
-                SystemAction.WindowLeftHalf, SystemAction.WindowRightHalf, SystemAction.WindowTopHalf, SystemAction.WindowBottomHalf, SystemAction.WindowFirstThird, SystemAction.WindowCenterThird, SystemAction.WindowLastThird, SystemAction.WindowFirstTwoThirds, SystemAction.WindowLastTwoThirds, SystemAction.WindowTopLeftQuarter, SystemAction.WindowTopRightQuarter, SystemAction.WindowBottomLeftQuarter, SystemAction.WindowBottomRightQuarter, SystemAction.WindowMaximize, SystemAction.WindowAlmostMaximize, SystemAction.WindowMaximizeWidth, SystemAction.WindowMaximizeHeight, SystemAction.WindowCenter, SystemAction.WindowReasonableSize, SystemAction.WindowRestore, SystemAction.WindowNextDisplay, SystemAction.WindowPreviousDisplay, SystemAction.WindowMakeLarger, SystemAction.WindowMakeSmaller, SystemAction.WindowMoveUp, SystemAction.WindowMoveDown, SystemAction.WindowMoveLeft, SystemAction.WindowMoveRight, SystemAction.WindowToggleFullscreen,
+                SystemAction.WindowLeftHalf, SystemAction.WindowRightHalf, SystemAction.WindowTopHalf, SystemAction.WindowBottomHalf, SystemAction.WindowFirstThird, SystemAction.WindowCenterThird, SystemAction.WindowLastThird, SystemAction.WindowFirstTwoThirds, SystemAction.WindowLastTwoThirds, SystemAction.WindowTopLeftQuarter, SystemAction.WindowTopRightQuarter, SystemAction.WindowBottomLeftQuarter, SystemAction.WindowBottomRightQuarter, SystemAction.WindowMaximize, SystemAction.WindowAlmostMaximize, SystemAction.WindowMaximizeWidth, SystemAction.WindowMaximizeHeight, SystemAction.WindowCenter, SystemAction.WindowReasonableSize, SystemAction.WindowRestore, SystemAction.WindowNextDisplay, SystemAction.WindowPreviousDisplay, SystemAction.WindowMakeLarger, SystemAction.WindowMakeSmaller, SystemAction.WindowMoveUp, SystemAction.WindowMoveDown, SystemAction.WindowMoveLeft, SystemAction.WindowMoveRight, SystemAction.WindowCenterHalf, SystemAction.WindowCenterThreeFourths, SystemAction.WindowTopCenterSixth, SystemAction.WindowLeftEdge, SystemAction.WindowRightEdge, SystemAction.WindowTopEdge, SystemAction.WindowBottomEdge, SystemAction.WindowToggleFullscreen,
             ] {
                 app_run_system_action(mut st, mut vs, host, blocked, 1000)
                 assert !has_macos_leak(st.overlay.toast)
@@ -396,7 +396,7 @@ test "Linux built-in and loaded extensions exclude macOS-only packs and AppleScr
 test "macOS command and settings catalogs preserve every macOS feature unchanged" {
     let mac_cmds = builtin_commands_for(Platform.MacOS)
     let def_cmds = builtin_commands()
-    assert mac_cmds.len() == 114 && def_cmds.len() == 114
+    assert mac_cmds.len() == 121 && def_cmds.len() == 121
     let has_quit_all = for c in mac_cmds { if c.slug == CMD_SLUG_QUIT_ALL_APPS { break true } } else { false }
     let has_quit_other = for c in mac_cmds { if c.slug == CMD_SLUG_QUIT_ALL_OTHER_APPS { break true } } else { false }
     assert has_quit_all && has_quit_other

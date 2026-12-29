@@ -315,6 +315,9 @@ priv fn window_cmd_for_action(act: SystemAction) -> Option<WinCommand> {
         SystemAction.WindowTopRightQuarter => Option<WinCommand>.Some(WinCommand.TopRightQuarter)
         SystemAction.WindowBottomLeftQuarter => Option<WinCommand>.Some(WinCommand.BottomLeftQuarter)
         SystemAction.WindowBottomRightQuarter => Option<WinCommand>.Some(WinCommand.BottomRightQuarter)
+        SystemAction.WindowCenterHalf => Option<WinCommand>.Some(WinCommand.CenterHalf)
+        SystemAction.WindowCenterThreeFourths => Option<WinCommand>.Some(WinCommand.CenterThreeFourths)
+        SystemAction.WindowTopCenterSixth => Option<WinCommand>.Some(WinCommand.TopCenterSixth)
         SystemAction.WindowMaximize => Option<WinCommand>.Some(WinCommand.Maximize)
         SystemAction.WindowAlmostMaximize => Option<WinCommand>.Some(WinCommand.AlmostMaximize)
         SystemAction.WindowMaximizeWidth => Option<WinCommand>.Some(WinCommand.MaximizeWidth)
@@ -330,6 +333,10 @@ priv fn window_cmd_for_action(act: SystemAction) -> Option<WinCommand> {
         SystemAction.WindowMoveDown => Option<WinCommand>.Some(WinCommand.MoveDown)
         SystemAction.WindowMoveLeft => Option<WinCommand>.Some(WinCommand.MoveLeft)
         SystemAction.WindowMoveRight => Option<WinCommand>.Some(WinCommand.MoveRight)
+        SystemAction.WindowLeftEdge => Option<WinCommand>.Some(WinCommand.LeftEdge)
+        SystemAction.WindowRightEdge => Option<WinCommand>.Some(WinCommand.RightEdge)
+        SystemAction.WindowTopEdge => Option<WinCommand>.Some(WinCommand.TopEdge)
+        SystemAction.WindowBottomEdge => Option<WinCommand>.Some(WinCommand.BottomEdge)
         SystemAction.WindowToggleFullscreen => Option<WinCommand>.Some(WinCommand.ToggleFullscreen)
         _ => Option<WinCommand>.None
     }

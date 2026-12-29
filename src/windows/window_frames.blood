@@ -1,5 +1,5 @@
 /// Window Management frame math, half-cycling, display placement, and per-window Restore history.
-/// Pure Blood: computes exact AX (top-left, Y-down) tiling rects for the 29 Rectangle-style window
+/// Pure Blood: computes exact AX (top-left, Y-down) tiling rects for the 36 Rectangle-style window
 /// commands over a WINFRAME_V1 display snapshot from windows_mac.m. No host dependencies.
 namespace switchblade
 
@@ -23,7 +23,7 @@ priv const WIN_GAP_MAX_PT: u64 = 64
 priv const WIN_GAP_PRESETS: [u64; 6] = [0, 4, 8, 12, 16, 24]
 priv const WIN_GAP_PRESET_COUNT: u64 = 6
 
-/// The 29 Rectangle-style window commands, all hotkey-bindable and Root-searchable.
+/// The 36 Rectangle-style window commands, all hotkey-bindable and Root-searchable.
 @derive(Eq, Copy)
 pub enum WinCommand {
     LeftHalf,
@@ -39,6 +39,9 @@ pub enum WinCommand {
     TopRightQuarter,
     BottomLeftQuarter,
     BottomRightQuarter,
+    CenterHalf,
+    CenterThreeFourths,
+    TopCenterSixth,
     Maximize,
     AlmostMaximize,
     MaximizeWidth,
@@ -54,6 +57,10 @@ pub enum WinCommand {
     MoveDown,
     MoveLeft,
     MoveRight,
+    LeftEdge,
+    RightEdge,
+    TopEdge,
+    BottomEdge,
     ToggleFullscreen,
 }
 
@@ -73,6 +80,9 @@ pub fn WinCommand.title(cmd: WinCommand) -> str {
         WinCommand.TopRightQuarter => "Top-Right Quarter"
         WinCommand.BottomLeftQuarter => "Bottom-Left Quarter"
         WinCommand.BottomRightQuarter => "Bottom-Right Quarter"
+        WinCommand.CenterHalf => "Center Half"
+        WinCommand.CenterThreeFourths => "Center Three Fourths"
+        WinCommand.TopCenterSixth => "Top Center Sixth"
         WinCommand.Maximize => "Maximize"
         WinCommand.AlmostMaximize => "Almost Maximize"
         WinCommand.MaximizeWidth => "Maximize Width"
@@ -88,6 +98,10 @@ pub fn WinCommand.title(cmd: WinCommand) -> str {
         WinCommand.MoveDown => "Move Down"
         WinCommand.MoveLeft => "Move Left"
         WinCommand.MoveRight => "Move Right"
+        WinCommand.LeftEdge => "Move to Left Edge"
+        WinCommand.RightEdge => "Move to Right Edge"
+        WinCommand.TopEdge => "Move to Top Edge"
+        WinCommand.BottomEdge => "Move to Bottom Edge"
         WinCommand.ToggleFullscreen => "Toggle Fullscreen"
     }
 }
@@ -372,6 +386,31 @@ priv fn win_quarter_rect(vis: ui.Rect, cmd: WinCommand, gap: f32) -> ui.Rect {
     ui.Rect { x, y, w, h }
 }
 
+/// Centered placements: the middle half or three fourths at full height, or the top middle sixth.
+@budget(max_heap_allocs: 0)
+priv fn win_centered_rect(vis: ui.Rect, cmd: WinCommand, gap: f32) -> ui.Rect {
+    let (cells, c0, c1, rows): (u64, u64, u64, u64) = match cmd {
+        WinCommand.CenterHalf => (4, 1, 3, 1)
+        WinCommand.CenterThreeFourths => (8, 1, 7, 1)
+        _ => (3, 1, 2, 2)
+    }
+    let (x, w) = win_grid_span(vis.x, vis.w, cells, c0, c1, gap)
+    let (y, h) = win_grid_span(vis.y, vis.h, rows, 0, 1, gap)
+    ui.Rect { x, y, w, h }
+}
+
+/// Slide to one edge of the visible bounds, keeping the size and the position on the other axis.
+@budget(max_heap_allocs: 0)
+priv fn win_edge_rect(cur: ui.Rect, vis: ui.Rect, cmd: WinCommand, gap: f32) -> ui.Rect {
+    let (x, y): (f32, f32) = match cmd {
+        WinCommand.LeftEdge => (vis.x + gap, cur.y)
+        WinCommand.RightEdge => (vis.right() - gap - cur.w, cur.y)
+        WinCommand.TopEdge => (cur.x, vis.y + gap)
+        _ => (cur.x, vis.bottom() - gap - cur.h)
+    }
+    win_clamp_into(ui.Rect { x, y, w: cur.w, h: cur.h }, vis)
+}
+
 /// Grow/shrink symmetrically by delta, keeping the center and clamping to the visible bounds and a
 /// WIN_MIN_FRAC floor.
 @budget(max_heap_allocs: 0)
@@ -586,6 +625,8 @@ priv fn win_plan_command_units(mut layout: WindowLayoutState, cmd: WinCommand, g
             | WinCommand.FirstTwoThirds | WinCommand.LastTwoThirds => win_third_span_x(vis, cmd, gap_eff)
         WinCommand.TopLeftQuarter | WinCommand.TopRightQuarter
             | WinCommand.BottomLeftQuarter | WinCommand.BottomRightQuarter => win_quarter_rect(vis, cmd, gap_eff)
+        WinCommand.CenterHalf | WinCommand.CenterThreeFourths | WinCommand.TopCenterSixth => win_centered_rect(vis, cmd, gap_eff)
+        WinCommand.LeftEdge | WinCommand.RightEdge | WinCommand.TopEdge | WinCommand.BottomEdge => win_edge_rect(cur_frame, vis, cmd, gap_eff)
         WinCommand.Maximize => vis.inset(gap_eff)
         WinCommand.AlmostMaximize => {
             let w = vis.w * WIN_ALMOST_MAX_FRAC

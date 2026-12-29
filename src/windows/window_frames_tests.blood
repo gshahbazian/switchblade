@@ -347,3 +347,29 @@ test "Restore still works after 64 other windows have fully restored and evicts 
     let w1_after = single_display_geom(vis, vis, ui.Rect.new(720.0, 0.0, 720.0, 900.0), 42, 1)
     assert win_plan_command(mut full, WinCommand.Restore, w1_after, 0.0, 69_000_000_000) is WinPlan.SetFrame { .. }
 }
+
+test "centered placements and edge moves honor the visible rect and window gaps" {
+    let geom = WinGeometry.demo()
+    let half = plan_set_rect(mut WindowLayoutState {}, WinCommand.CenterHalf, geom, 0.0, 1)
+    assert half.x == 360.0 && half.y == 25.0 && half.w == 720.0 && half.h == 805.0
+    let wide = plan_set_rect(mut WindowLayoutState {}, WinCommand.CenterThreeFourths, geom, 0.0, 1)
+    assert wide.x == 180.0 && wide.y == 25.0 && wide.w == 1080.0 && wide.h == 805.0
+    let sixth = plan_set_rect(mut WindowLayoutState {}, WinCommand.TopCenterSixth, geom, 0.0, 1)
+    assert sixth.x == 480.0 && sixth.y == 25.0 && sixth.w == 480.0 && sixth.bottom() == 428.0
+
+    // Edge moves keep the 960x640 size and the position on the other axis.
+    let left = plan_set_rect(mut WindowLayoutState {}, WinCommand.LeftEdge, geom, 0.0, 1)
+    assert left.x == 0.0 && left.y == 110.0 && left.w == 960.0 && left.h == 640.0
+    let right = plan_set_rect(mut WindowLayoutState {}, WinCommand.RightEdge, geom, 0.0, 1)
+    assert right.right() == 1440.0 && right.y == 110.0 && right.w == 960.0
+    let top = plan_set_rect(mut WindowLayoutState {}, WinCommand.TopEdge, geom, 0.0, 1)
+    assert top.x == 180.0 && top.y == 25.0 && top.h == 640.0
+    let bottom = plan_set_rect(mut WindowLayoutState {}, WinCommand.BottomEdge, geom, 0.0, 1)
+    assert bottom.x == 180.0 && bottom.bottom() == 830.0 && bottom.h == 640.0
+
+    let gapped = plan_set_rect(mut WindowLayoutState {}, WinCommand.RightEdge, geom, 12.0, 1)
+    assert gapped.right() == 1428.0
+    let gapped_half = plan_set_rect(mut WindowLayoutState {}, WinCommand.CenterHalf, geom, 12.0, 1)
+    assert gapped_half.y == 37.0 && gapped_half.h == 781.0
+    assert gapped_half.x + gapped_half.w * 0.5 == 720.0
+}

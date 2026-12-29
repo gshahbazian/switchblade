@@ -230,6 +230,9 @@ pub fn deep_link_action_policy(action: SystemAction) -> DeepLinkPolicy {
         | SystemAction.WindowMakeLarger | SystemAction.WindowMakeSmaller
         | SystemAction.WindowMoveUp | SystemAction.WindowMoveDown
         | SystemAction.WindowMoveLeft | SystemAction.WindowMoveRight
+        | SystemAction.WindowCenterHalf | SystemAction.WindowCenterThreeFourths | SystemAction.WindowTopCenterSixth
+        | SystemAction.WindowLeftEdge | SystemAction.WindowRightEdge
+        | SystemAction.WindowTopEdge | SystemAction.WindowBottomEdge
         | SystemAction.WindowToggleFullscreen
         | SystemAction.ToggleDarkMode | SystemAction.ShowDesktop
         | SystemAction.HideOtherApps | SystemAction.UnhideAllApps
