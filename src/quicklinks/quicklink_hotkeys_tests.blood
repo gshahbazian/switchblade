@@ -1,0 +1,128 @@
+namespace switchblade
+
+priv fn qlhk_links() -> Vec<Quicklink> {
+    merge_quicklinks_tsv("dl\tDownloads\t~/Downloads\tfolder\nrepo\tRepo\thttps://github.com/{argument name=\"Owner\"}\tglobe\n")
+}
+
+priv fn qlhk_launcher(mode: ViewMode, key: str) -> LauncherState {
+    let st = test_launcher(mode, true)
+    st.platform = Platform.MacOS
+    st.catalog.quicklinks = qlhk_links()
+    OverrideStore.set_hotkey(mut st.overrides, key, 32, MOD_HYPER, format_hotkey_label(MOD_HYPER, 'u'))
+    st
+}
+
+priv fn qlhk_press(mut st: LauncherState, mut vs: LauncherViewState, now_ns: u64) needs { AppServices, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Random } {
+    app_dispatch_event(mut st, mut vs, HostHandle { raw: 0 }, ui.HostEvent { kind: 11, mods: 0, a: HOTKEY_CUSTOM_BASE.to_i32(), b: 0, t_ns: now_ns }, now_ns)
+}
+
+priv fn qlhk_titles(acts: Vec<RowAction>) -> Vec<str> {
+    let out: Vec<str> = []
+    for a in acts { out.push(a.title.clone()) }
+    out
+}
+
+test "a quicklink hotkey opens a folder without showing Switchblade" {
+    provide { std.sys.Host, AppTest } {
+        let vs = LauncherViewState.new()
+        let st = qlhk_launcher(ViewMode.Root, "ql:dl")
+        st.visible = false
+        qlhk_press(mut st, mut vs, 100)
+        assert !st.visible && st.overlay.toast == "Opened Downloads"
+        assert UsageStore.has_item(st.catalog.usage, "ql:dl")
+    }
+}
+
+test "a quicklink hotkey asks in Root for the text its link needs" {
+    provide { std.sys.Host, AppTest } {
+        // {query}: the search chip, from hidden and from another view.
+        for shown in [false, true] {
+            let vs = LauncherViewState.new()
+            let st = qlhk_launcher(if shown { ViewMode.Emoji } else { ViewMode.Root }, "ql:gh")
+            st.visible = shown
+            qlhk_press(mut st, mut vs, 100)
+            assert st.visible && st.mode is ViewMode.Root && root_has_staged_ql(st)
+            assert !UsageStore.has_item(st.catalog.usage, "ql:gh")
+        }
+        // {argument}: the named-field form.
+        let vs = LauncherViewState.new()
+        let st = qlhk_launcher(ViewMode.Root, "ql:repo")
+        st.visible = false
+        qlhk_press(mut st, mut vs, 100)
+        assert st.visible && template_form_open(st)
+    }
+}
+
+test "a hotkey whose quicklink is gone stays saved, is released, and says so" {
+    provide { std.sys.Host, AppTest } {
+        let vs = LauncherViewState.new()
+        let st = qlhk_launcher(ViewMode.Root, "ql:gone")
+        st.visible = false
+        assert !app_hotkey_enabled(st, "ql:gone") && app_hotkey_enabled(st, "ql:dl")
+        assert hotkey_list_rows(st)[0].title == "gone" && hotkey_list_rows(st)[0].detail() == "Not found"
+        qlhk_press(mut st, mut vs, 100)
+        assert st.visible && st.overlay.toast == "Quicklink \"gone\" not found"
+        assert OverrideStore.get_hotkey(st.overrides, "ql:gone") is .Some
+    }
+}
+
+test "deleting a quicklink removes its hotkey in the app and through ctl" {
+    provide { std.sys.Host, AppTest } {
+        let vs = LauncherViewState.new()
+        let host = HostHandle { raw: 0 }
+        let st = qlhk_launcher(ViewMode.Quicklinks, "ql:dl")
+        OverrideStore.set_hotkey(mut st.overrides, "ql:gh", 5, MOD_HYPER, format_hotkey_label(MOD_HYPER, 'g'))
+        app_refilter_quicklinks(mut st, "dl")
+        app_quicklinks_delete_selected(mut st, host, 10)
+        assert OverrideStore.get_hotkey(st.overrides, "ql:dl") is .None && OverrideStore.get_hotkey(st.overrides, "ql:gh") is .Some
+        assert ctl_response_is_ok(ctl_dispatch_live(mut st, mut vs, host, "{\"op\":\"quicklinks.remove\",\"keyword\":\"GH\"}", 20))
+        assert OverrideStore.get_hotkey(st.overrides, "ql:gh") is .None
+    }
+}
+
+test "deleting a quicklink offline removes its saved hotkey" {
+    provide { std.sys.Host, std.os.Libc, AppTest } {
+        provide { switchblade_host.DesktopHost, Store.Live } {
+            let tmp = std.os.temp_dir("/tmp", "sb_ql_hk")?
+            defer { let _ = (try std.os.remove_all(tmp)).is_ok() }
+            let home = resolve_store_home("/Users/demo", tmp)
+            let ov = OverrideStore.new()
+            OverrideStore.set_hotkey(mut ov, "ql:g", 5, MOD_HYPER, format_hotkey_label(MOD_HYPER, 'g'))
+            OverrideStore.set_hotkey(mut ov, "ql:gh", 4, MOD_HYPER, format_hotkey_label(MOD_HYPER, 'h'))
+            save_override_store(home, ov)
+            assert ctl_response_is_ok(ctl_dispatch_offline(home, "{\"op\":\"quicklinks.remove\",\"keyword\":\"g\"}"))
+            let after = load_override_store(home)
+            assert OverrideStore.get_hotkey(after, "ql:g") is .None && OverrideStore.get_hotkey(after, "ql:gh") is .Some
+        }
+    }
+}
+
+test "Root and Quicklinks offer hotkeys for a quicklink; a search row only edits one it has" {
+    provide { std.sys.Host, AppTest } {
+        let vs = LauncherViewState.new()
+        let host = HostHandle { raw: 0 }
+        let st = qlhk_launcher(ViewMode.Quicklinks, "ql:dl")
+        app_refilter_quicklinks(mut st, "dl")
+        app_open_actions(mut st, host)
+        let bound = qlhk_titles(st.overlay.actions.all_items)
+        assert bound.contains("Change Hotkey") && bound.contains("Delete Hotkey")
+        ActionsMenuState.close(mut st.overlay.actions)
+
+        app_refilter_quicklinks(mut st, "gh")
+        app_open_actions(mut st, host)
+        assert qlhk_titles(st.overlay.actions.all_items).contains("Configure Hotkey")
+        app_exec_list_binding_action(mut st, mut vs, host, RowActionKind.ConfigureHotkey, 10)
+        assert st.overlay.actions.recording() && st.overlay.actions.rec.key == "ql:gh" && st.overlay.actions.rec.title == "GitHub"
+
+        let link = quicklink_for_key(st.catalog.quicklinks, "ql:gh") ?? st.catalog.quicklinks[0].clone()
+        assert row_takes_hotkey(row_from_quicklink_rc(link, false, RankReceipt {}))
+        let hit = match_quicklink_prefix(st.catalog.quicklinks, "gh cats") ?? return assert false
+        let search = row_from_quicklink_match(hit, 1)
+        let acts: Vec<RowAction> = []
+        push_root_bindings(mut acts, search, st.overrides)
+        assert acts.len() == 0
+        OverrideStore.set_hotkey(mut st.overrides, "ql:gh", 5, MOD_HYPER, format_hotkey_label(MOD_HYPER, 'g'))
+        push_root_bindings(mut acts, search, st.overrides)
+        assert qlhk_titles(acts) == ["Change Hotkey", "Delete Hotkey"]
+    }
+}

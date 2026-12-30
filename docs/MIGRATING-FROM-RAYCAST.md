@@ -401,7 +401,7 @@ row you do not mean to change.
 | `snip:;sig` | A snippet by lowercased keyword |
 | `script:deploy.sh` | A Script Command by lowercased file name |
 | `ext:<pack-slug>/<command-name>` | A command from an extension pack |
-| `ql:<keyword>` | A quicklink by lowercased keyword — aliases only |
+| `ql:<keyword>` | A quicklink by lowercased keyword |
 | `pane:<slug>`, `file:/absolute/path` | Pins; aliases only in part (below) — no hotkeys |
 
 **Alias rows** — `A<TAB><alias><TAB><key>`:
@@ -429,7 +429,9 @@ A	sig	snip:;sig
   `Space` or the key's label below, with `✦` in place of `⌃⌥⌘` (the app rewrites `⌃⌥⌘` to `✦`).
   Raycast's Hyper Key (⌃⌥⌘⇧) chords become `mods` `15`, label `✦⇧K`; turn on Settings › Hotkeys ›
   **Hyperkey** with Shift to keep pressing them with one key.
-- Hotkeys target `app:`, `cmd:`, `snip:`, `script:` and `ext:` only. Not quicklinks, panes or files.
+- Hotkeys target `app:`, `cmd:`, `snip:`, `script:`, `ext:` and `ql:` only. Not panes or files.
+  A hotkey on a quicklink opens it without showing Switchblade. If the link has `{query}` or
+  `{argument name="…"}`, Switchblade opens and asks for the text first.
   A hotkey on a command of a pack switched off in Settings › Extensions stays unregistered.
 - macOS: up to 64 custom chords. On Linux, the built-in Summon Hotkey uses X11 or the Wayland
   `GlobalShortcuts` portal (`Alt+Space` by default); when the portal is unavailable, bind a

@@ -97,6 +97,14 @@ priv fn quicklink_key(link: Quicklink) -> str {
     "ql:${link.keyword_lower}"
 }
 
+/// The quicklink a pin, alias or hotkey `key` (`ql:<keyword>`) names.
+priv fn quicklink_for_key(links: Vec<Quicklink>, key: str) -> Option<Quicklink> {
+    for l in links {
+        if quicklink_key(l) == key { return .Some(l.clone()) }
+    }
+    .None
+}
+
 /// Ten everyday search shortcuts; every builtin takes a query.
 priv fn builtin_quicklinks() -> Vec<Quicklink> {
     [

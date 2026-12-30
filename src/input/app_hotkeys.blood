@@ -13,6 +13,7 @@ priv fn app_suspend_custom_hotkeys(host: HostHandle) needs { Input } {
 
 priv fn app_hotkey_missing(st: LauncherState, key: str) -> bool {
     if key.starts_with("ext:") { return st.catalog.exts.find_id(key) is .None }
+    if key.starts_with("ql:") { return quicklink_for_key(st.catalog.quicklinks, key) is .None }
     for k in st.catalog.missing_hotkey_apps { if k == key { return true } }
     false
 }
@@ -138,6 +139,8 @@ priv fn app_run_custom_hotkey(mut st: LauncherState, mut vs: LauncherViewState, 
             host_open_app_url(path)
         } else if key.starts_with("snip:") || key.starts_with("script:") {
             app_run_item_hotkey(mut st, mut vs, host, key, now_ns)
+        } else if key.starts_with("ql:") {
+            app_run_quicklink_hotkey(mut st, mut vs, host, key, now_ns)
         } else if key.starts_with("ext:") {
             let was_standalone = !st.visible || st.panel.opened_via_hotkey
             app_run_ext_hotkey(mut st, mut vs, host, key, now_ns)
@@ -199,7 +202,7 @@ priv fn hotkey_item_title(cmds: Vec<SystemCmd>, key: str) -> str {
 /// The footer icon for item `key`: the selected Root row's own icon when it is that item, an app's
 /// bundle, or a command's symbol; `keyboard` otherwise.
 priv fn hotkey_item_icon(st: LauncherState, key: str) -> (str, str) {
-    if key.starts_with("ext:") || audio_is_cmd_slug(key) {
+    if key.starts_with("ext:") || key.starts_with("ql:") || audio_is_cmd_slug(key) {
         let (_, path, symbol) = hotkey_row_label(st, key)
         return (path, symbol)
     }
@@ -368,7 +371,7 @@ priv fn app_recorder_mods(mut st: LauncherState, mods: u32) {
 priv fn app_recorder_offer(mut st: LauncherState, owner: UserHotkey) {
     let (title, _, _) = hotkey_row_label(st, owner.key)
     let group = if hotkey_kind_label(st.catalog.exts, owner.key) == AI_COMMANDS_TITLE { " · $AI_COMMANDS_TITLE" } else { "" }
-    let suffix = if app_hotkey_missing(st, owner.key) { " · Not installed" } else if !app_hotkey_enabled(st, owner.key) { " · Off" } else { "" }
+    let suffix = if app_hotkey_missing(st, owner.key) { " · ${hotkey_missing_label(owner.key)}" } else if !app_hotkey_enabled(st, owner.key) { " · Off" } else { "" }
     let canon = normalize_hotkey_label(owner.label)
     let shown = app_hotkey_label(st, canon)
     app_set_recorder_note(mut st, "Used by $title$group$suffix")

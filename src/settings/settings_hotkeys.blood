@@ -32,7 +32,7 @@ pub struct HotkeyListRow {
 }
 
 pub fn HotkeyListRow.detail(row: HotkeyListRow) -> str {
-    if row.missing { "Not installed" } else if row.off { "${row.kind} · Off" } else { row.kind.clone() }
+    if row.missing { hotkey_missing_label(row.key) } else if row.off { "${row.kind} · Off" } else { row.kind.clone() }
 }
 
 /// The chord the active Summon Hotkey holds, for conflict checks against custom hotkeys.
@@ -74,6 +74,11 @@ priv fn summon_conflict_label(hks: Vec<UserHotkey>, titles: Vec<str>, summon: Us
         if hotkey_same_chord(hks[i], summon, platform) { return if i < titles.len() { titles[i].clone() } else { hks[i].key.clone() } }
     }
     ""
+}
+
+/// How a binding whose item is gone reads: a deleted quicklink was never installed.
+priv fn hotkey_missing_label(key: str) -> str {
+    if key.starts_with("ql:") { "Not found" } else { "Not installed" }
 }
 
 /// What kind of item an override key names.

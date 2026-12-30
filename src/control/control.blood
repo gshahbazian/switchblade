@@ -534,6 +534,8 @@ priv fn ctl_dispatch_live(
             if m.ok {
                 st.catalog.quicklinks = m.next
                 if m.renamed is .Some(pair) { app_migrate_quicklink_key(mut st, host, move pair) }
+                if parsed_op is ControlOp.QuicklinksRemove { app_drop_quicklink_hotkey(mut st, host, json_str(req, "keyword")) }
+                app_sync_quicklink_hotkeys(st, host)
                 app_refresh_catalog_targets(mut st, host, now_ns)
                 if st.mode is ViewMode.Quicklinks { app_refilter_quicklinks(mut st, m.select_kw) }
                 if m.toast_kw.len() > 0 && st.visible { app_set_toast(mut st, "Saved quicklink \"${m.toast_kw}\"", now_ns) }
@@ -660,6 +662,13 @@ priv fn ctl_migrate_quicklink_key_offline(home: str, move pair: (str, str)) need
     if UsageStore.migrate_legacy_keys(mut us, pairs) { save_usage_store(home, us) }
 }
 
+priv fn ctl_drop_quicklink_hotkey_offline(home: str, keyword: str) needs { Store, std.sys.Fs } {
+    if host_read_config(home, "overrides.tsv") is ConfigRead.Text { text } {
+        let ov = OverrideStore.decode_tsv(text)
+        if OverrideStore.clear_hotkey(mut ov, "ql:${std.text.lower(std.text.trim(keyword))}") { save_override_store(home, ov) }
+    }
+}
+
 priv fn ctl_read_quicklinks_offline(home: str) -> Option<Vec<Quicklink>> needs { std.sys.Fs } {
     match host_read_config(home, "quicklinks.tsv") {
         ConfigRead.Text { text } => .Some(merge_quicklinks_tsv(text))
@@ -680,6 +689,7 @@ priv fn ctl_offline_mutate_quicklinks(home: str, op: ControlOp, req: std.json.Va
     let m = ctl_mutate_quicklinks(links, op, req, home, true, HostHandle { raw: 0 }, RunMode.Live)
     if m.ok {
         if m.renamed is .Some(pair) { ctl_migrate_quicklink_key_offline(home, move pair) }
+        if op is ControlOp.QuicklinksRemove { ctl_drop_quicklink_hotkey_offline(home, json_str(req, "keyword")) }
     }
     m.reply
 }

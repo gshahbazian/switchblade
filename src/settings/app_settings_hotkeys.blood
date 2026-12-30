@@ -20,6 +20,7 @@ priv fn hotkey_row_label(st: LauncherState, key: str) -> (str, str, str) {
     if audio_device_hotkey_label(st.live.audio, key) is .Some((title, symbol)) {
         return (title, "", symbol)
     }
+    if key.starts_with("ql:") && app_hotkey_missing(st, key) { return (alias_key_tail(key), "", "link") }
     alias_item_label(st, key)
 }
 
