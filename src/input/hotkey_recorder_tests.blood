@@ -626,6 +626,56 @@ priv fn rec_hotkey_row_label(st: LauncherState, key: str) -> str {
     ""
 }
 
+test "with Hyperkey off, all four modifiers show as Hyper and three stay spelled out" {
+    provide { std.sys.Host } {
+        provide { AppTest } {
+            let host = HostHandle { raw: 0 }
+            let vs = LauncherViewState.new()
+            let st = rec_launcher()
+            st.platform = Platform.MacOS
+            st.panel.hyperkey_status = HyperkeyStatus.Off
+            let four_mods = MOD_HYPER | MOD_SHIFT
+            OverrideStore.set_hotkey(mut st.overrides, "cmd:windows", 38, four_mods, format_hotkey_label(four_mods, 'j'))
+            OverrideStore.set_hotkey(mut st.overrides, "cmd:emoji", 40, MOD_HYPER, format_hotkey_label(MOD_HYPER, 'k'))
+            st.panel.active_summon_hotkey = SummonHotkey.Custom { mac_keycode: 49, mods: four_mods }
+            st.panel.active_hotkey_registered = true
+            let saved_hotkeys = st.overrides.hotkeys.clone()
+
+            // The saved Include Shift choice doesn't matter while Hyperkey is off.
+            for shift in [false, true] {
+                st.overrides.hyperkey = HyperkeyConfig { enabled: false, shift }
+                assert app_hotkey_label(st, "✦⇧J") == "✦J"
+                assert app_hotkey_label(st, "⌃⌥⌘⇧J") == "✦J"
+                assert app_hotkey_label(st, "✦K") == "⌃⌥⌘K"
+                assert app_hotkey_label(st, "⌘⇧J") == "⌘⇧J"
+                assert summon_hotkey_settings_label(st) == "✦Space"
+            }
+
+            st.mode = ViewMode.Root
+            st.rows = [
+                DisplayRow { kind: DisplayRowKind.Command, title: "Switch Window", subtitle: "", kind_label: "Command", copy_text: "", uri_key: "cmd:windows" },
+                DisplayRow { kind: DisplayRowKind.Command, title: "Emoji", subtitle: "", kind_label: "Command", copy_text: "", uri_key: "cmd:emoji" },
+            ]
+            let _ = rec_snapshot(mut vs, st)
+            assert rec_row_caps(vs, root_viewport(st).row_y(0.0, 0)) == "✦J"
+            assert rec_row_caps(vs, root_viewport(st).row_y(0.0, 1)) == "⌃⌥⌘K"
+
+            st.mode = ViewMode.Settings
+            st.panel.settings.tab = SettingsSection.Hotkeys
+            assert rec_hotkey_row_label(st, "cmd:windows") == "✦J"
+            assert rec_hotkey_row_label(st, "cmd:emoji") == "⌃⌥⌘K"
+
+            app_open_hotkey_recorder(mut st, host, "cmd:windows", "Switch Window")
+            assert st.overlay.actions.rec.existing == "✦J"
+            rec_mods(mut st, mut vs, host, MOD_HYPER, 10)
+            assert st.overlay.actions.rec.chord() == "⌃⌥⌘"
+            rec_mods(mut st, mut vs, host, four_mods, 11)
+            assert st.overlay.actions.rec.chord() == "✦"
+            assert st.overrides.hotkeys == saved_hotkeys
+        }
+    }
+}
+
 test "Hyperkey Include Shift folds ✦⇧ to ✦ and keeps ⌃⌥⌘ explicit across all surfaces without mutating stored mods" {
     provide { std.sys.Host } {
         provide { AppTest } {
@@ -723,15 +773,10 @@ test "Hyperkey Include Shift folds ✦⇧ to ✦ and keeps ⌃⌥⌘ explicit ac
             assert st.overlay.actions.rec.existing == "⌃⌥⌘K"
             app_recorder_close(mut st, host)
 
-            // Inactive Hyperkey (disabled or pending/missing permission) spells out ordinary modifiers.
+            // Turned on but not active (pending or missing permission): spell out ordinary modifiers.
             st.panel.hyperkey_status = HyperkeyStatus.NeedsAccessibility
             assert app_hotkey_label(st, "✦⇧J") == "⌃⌥⌘⇧J"
             assert app_hotkey_label(st, "✦K") == "⌃⌥⌘K"
-            st.overrides.hyperkey = HyperkeyConfig { enabled: false, shift: true }
-            st.panel.hyperkey_status = HyperkeyStatus.Off
-            assert app_hotkey_label(st, "✦⇧J") == "⌃⌥⌘⇧J"
-            assert app_hotkey_label(st, "✦K") == "⌃⌥⌘K"
-
             // Windows keeps canonical ✦⇧ so shortcut_text preserves Shift.
             st.platform = Platform.Windows
             st.overrides.hyperkey = HyperkeyConfig { enabled: true, shift: true }

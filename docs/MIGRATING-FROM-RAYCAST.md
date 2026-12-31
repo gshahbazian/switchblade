@@ -458,8 +458,8 @@ A	sig	snip:;sig
   anything else, so do not write it by hand.
 - `label` is display text only; write the glyphs in `⌃⌥⌘⇧` order followed by the uppercase key,
   `Space` or the key's label below, with `✦` in place of `⌃⌥⌘` (the app rewrites `⌃⌥⌘` to `✦`).
-  Raycast's Hyper Key (⌃⌥⌘⇧) chords become `mods` `15`, label `✦⇧K`; turn on Settings › Hotkeys ›
-  **Hyperkey** with Shift to keep pressing them with one key.
+  Raycast's Hyper Key (⌃⌥⌘⇧) chords become `mods` `15`, label `✦⇧K`, and show as `✦K`. Keep
+  pressing them with Karabiner, or turn on Settings › Hotkeys › **Hyperkey** with Shift.
 - Hotkeys target `app:`, `cmd:`, `snip:`, `script:` and `ext:` only. Not quicklinks, panes or files.
   A hotkey on a command of a pack switched off in Settings › Extensions stays unregistered.
 - macOS: up to 64 custom chords. On Linux, the built-in Summon Hotkey uses X11 or a Wayland
@@ -536,7 +536,8 @@ with a reserved key. The reserved `⌘` keys are `q w h m c v x z a k p y t f r 
 `1`–`9`.
 
 Press a shortcut to save it. With Hyperkey active, hold the configured key and press another
-key. The star represents ⌃⌥⌘; Include Shift adds ⇧. If another Switchblade item owns the chord,
+key. The star represents ⌃⌥⌘; Include Shift adds ⇧. With Hyperkey off, the star represents ⌃⌥⌘⇧,
+for a Hyper key from another app such as Karabiner. If another Switchblade item owns the chord,
 Return **replaces** its assignment. Esc cancels. Reserved or external shortcuts need a different
 chord. To clear an existing shortcut in the editor, press ⌫ or click **Delete**.
 
